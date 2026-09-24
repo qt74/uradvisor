@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "sdk_version": "3.0.0",
+  "path": "/mcp",
+  "auth": {
+    "type": "none"
+  },
+  "mcp": {
+    "server": {
+      "name": "plan-finder-pro",
+      "version": "0.1.0",
+      "title": "Plan Finder Pro"
+    },
+    "tools": [
+      {
+        "name": "list_plans",
+        "title": "List mobile plans",
+        "description": "List published Ooredoo and Vodafone mobile plans in Qatar with price (QAR), data, minutes, SMS, contract, roaming and overage rates. Optionally filter by operator, plan type or maximum monthly price.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "operator": {
+              "description": "Only return plans from this operator.",
+              "type": "string",
+              "enum": ["Ooredoo", "Vodafone"]
+            },
+            "planType": {
+              "description": "Only return prepaid or postpaid plans.",
+              "type": "string",
+              "enum": ["prepaid", "postpaid"]
+            },
+            "maxPriceMonthly": {
+              "description": "Only return plans whose list price per month (QAR) is at or below this.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_plan",
+        "title": "Get plan details",
+        "description": "Get the full published details of one Ooredoo or Vodafone plan by its id, as returned by list_plans.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Plan id, for example 'ooredoo-hala-super-100'."
+            }
+          },
+          "required": ["id"],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "recommend_plan",
+        "title": "Recommend a mobile plan",
+        "description": "Score every Ooredoo and Vodafone plan against one person's monthly usage and return the best match, the best plan from the other operator, and the full ranking with effective monthly cost in QAR.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "budget": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Comfortable monthly spend in QAR."
+            },
+            "dataGb": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Mobile data needed per month, in GB."
+            },
+            "minutes": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Local call minutes needed per month."
+            },
+            "sms": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Local SMS needed per month."
+            },
+            "contract": {
+              "default": "any",
+              "description": "Preferred commitment: rolling monthly, 12 months, 24 months, or no preference.",
+              "type": "string",
+              "enum": ["12", "24", "monthly", "any"]
+            },
+            "roaming": {
+              "default": false,
+              "description": "Whether roaming abroad matters.",
+              "type": "boolean"
+            },
+            "priority": {
+              "default": "cost",
+              "description": "What matters most: lowest cost, best data/performance, or best coverage.",
+              "type": "string",
+              "enum": ["cost", "performance", "coverage"]
+            },
+            "limit": {
+              "default": 5,
+              "description": "How many ranked plans to return.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
+            }
+          },
+          "required": ["budget", "dataGb", "minutes", "sms"],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "coverage_and_roaming",
+        "title": "Coverage and roaming",
+        "description": "Show the network quality score for Ooredoo and Vodafone in Qatar, the roaming zones used by this app, and which plans include roaming in a given zone.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "zone": {
+              "description": "Only list plans that include roaming in this zone.",
+              "type": "string",
+              "enum": ["qatar", "gcc", "europe", "asia", "americas", "africa"]
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}

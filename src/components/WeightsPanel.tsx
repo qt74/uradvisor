@@ -1,0 +1,29 @@
+import { CRITERIA, CRITERION_LABEL, type Weights } from "@/lib/scoring";
+
+export function WeightsPanel({ weights, priority }: { weights: Weights; priority: string }) {
+  const active = CRITERIA.filter((c) => weights[c] > 0);
+
+  return (
+    <section
+      aria-labelledby="weights-heading"
+      className="rounded-sm border border-border bg-card p-4 shadow-card"
+    >
+      <h3 id="weights-heading" className="text-sm font-semibold text-card-foreground">
+        Active scoring weights
+      </h3>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Derived from your stated priority ({priority}) and your answers. Read-only.
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {active.map((c) => (
+          <li
+            key={c}
+            className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
+          >
+            {CRITERION_LABEL[c]} {(weights[c] * 100).toFixed(1)}%
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
