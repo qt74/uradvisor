@@ -49,6 +49,16 @@ export default defineTool({
       priority,
     });
 
+    if (!result)
+      return {
+        content: [
+          {
+            type: "text",
+            text: "No available plan includes roaming. Relax this requirement or consult the operator about a separate pass.",
+          },
+        ],
+        structuredContent: { winner: null, reason: "no_included_roaming" },
+      };
     const winner = toScoredJson(result.winner);
     const runnerUp = result.runnerUp ? toScoredJson(result.runnerUp) : null;
     const ranked = result.ranked.slice(0, limit).map(toScoredJson);

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { plans } from "@/data/plans";
-import { computeWeights, overageMonthly, recommend, type UserProfile } from "@/lib/scoring";
+import {
+  computeWeights,
+  includesRoaming,
+  overageMonthly,
+  recommend,
+  type UserProfile,
+} from "@/lib/scoring";
 import { promoSchedule } from "@/lib/promo";
 
 const reference: UserProfile = {
@@ -35,7 +41,7 @@ describe("weights", () => {
 
 describe("reference case on the live dataset", () => {
   it("picks the cheapest plan with enough data when cost matters most", () => {
-    const { winner, ranked } = recommend(plans, reference);
+    const { winner, ranked } = recommend(plans, { ...reference, roaming: false })!;
     const cheapestFit = Math.min(
       ...ranked.filter((r) => r.subScores.data >= 1).map((r) => r.effectiveMonthly),
     );
@@ -47,13 +53,13 @@ describe("reference case on the live dataset", () => {
   });
 
   it("picks Hala Super 125 as the cross-operator runner-up", () => {
-    const { runnerUp } = recommend(plans, reference);
+    const { runnerUp } = recommend(plans, { ...reference, roaming: false })!;
     expect(runnerUp?.plan.id).toBe("ooredoo-hala-super-125");
     expect(runnerUp?.plan.operator).toBe("Ooredoo");
   });
 
   it("ranks every plan and keeps scores in descending order after the winner", () => {
-    const { ranked } = recommend(plans, reference);
+    const { ranked } = recommend(plans, { ...reference, roaming: false })!;
     expect(ranked).toHaveLength(plans.length);
     for (let i = 2; i < ranked.length; i++) {
       expect(ranked[i - 1]!.score).toBeGreaterThanOrEqual(ranked[i]!.score);
@@ -64,6 +70,42 @@ describe("reference case on the live dataset", () => {
     const plan = byId("vodafone-postpaid-essential");
     // 15 GB over at QAR 10/GB, minutes and SMS are within the allowance
     expect(overageMonthly(plan, reference)).toBe(150);
+  });
+});
+
+describe("required roaming", () => {
+  it.each(["cost", "performance", "coverage"] as const)(
+    "requires included roaming for %s",
+    (priority) => {
+      const result = recommend(plans, { ...reference, priority })!;
+      expect(includesRoaming(result.winner.plan)).toBe(true);
+      if (result.runnerUp) expect(includesRoaming(result.runnerUp.plan)).toBe(true);
+      expect(result.ranked).toHaveLength(plans.length);
+    },
+  );
+  it("explains the extra cost against the same profile without roaming", () => {
+    const result = recommend(plans, reference)!;
+    const alternative = recommend(plans, { ...reference, roaming: false })!.winner;
+    expect(result.roamingTradeoff?.alternative.plan.id).toBe(alternative.plan.id);
+    expect(result.roamingTradeoff?.extraMonthly).toBeCloseTo(
+      result.winner.effectiveMonthly - alternative.effectiveMonthly,
+      2,
+    );
+  });
+  it("returns no recommendation when only paid passes are available", () => {
+    const noBundle = {
+      ...plans[0]!,
+      roaming: { ...plans[0]!.roaming, includedDataGb: 0, includedMinutes: 0, dailyPassPrice: 25 },
+    };
+    expect(recommend([noBundle], reference)).toBeNull();
+    expect(recommend([noBundle], { ...reference, roaming: false })?.winner).toBeDefined();
+  });
+  it("accepts a minutes-only roaming allowance", () => {
+    const minutesOnly = {
+      ...plans[0]!,
+      roaming: { ...plans[0]!.roaming, includedDataGb: 0, includedMinutes: 10 },
+    };
+    expect(recommend([minutesOnly], reference)?.winner.plan.id).toBe(minutesOnly.id);
   });
 });
 
@@ -85,7 +127,7 @@ describe("promo schedule", () => {
     const s = promoSchedule(plan)!;
     expect(s.kind).toBe("bonus_data");
     expect(s.promoMonthly).toBe(plan.priceMonthly);
-    const scored = recommend([plan], reference).winner;
+    const scored = recommend([plan], { ...reference, roaming: false })!.winner;
     expect(scored.effectiveDataGb).toBe(18.4);
   });
 

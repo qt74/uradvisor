@@ -2,7 +2,7 @@
 
 ## Verified
 
-- `npm run check`: TypeScript, 51 tests, ESLint.
+- `npm run check`: TypeScript, 57 tests, ESLint.
 - `npm run build:node`: production Node build succeeds. Windows dependency tracing requires normal filesystem read access.
 - Production HTTP checks: /, /pricing, /manage, /coverage, /faq and /auth return 200; unknown routes return 404; malformed chat input returns 400.
 - Fixed three Vodafone 404 links and an incorrect Hala redirect. Replacement plan pages, coverage pages and tariff PDFs responded successfully on 1 October.
@@ -35,3 +35,8 @@
 ## Deployment / rollback
 
 Build the Cloudflare target with `npm run build` and publish through Sites. Retain the prior saved version for rollback. For Node hosting, use the separate Node build above. Back up the published catalog before service migrations or price refreshes; restore a known catalog snapshot if necessary. Never package .env, service secrets or node_modules with source delivery.
+
+## Combined-history regression additions
+
+All three priorities enforce included roaming; paid passes alone produce no match; minutes-only bundles qualify; the cheaper alternative cost delta is tested. Browser confirmation of these new UI controls remains pending.
+

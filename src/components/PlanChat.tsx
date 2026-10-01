@@ -33,7 +33,8 @@ export function PlanChat() {
     [lang],
   );
 
-  const { messages, setMessages, sendMessage, status, error } = useChat({ transport });
+  const { messages, setMessages, sendMessage, status, error, stop, regenerate, clearError } =
+    useChat({ transport });
 
   const busy = status === "submitted" || status === "streaming";
 
@@ -101,6 +102,18 @@ export function PlanChat() {
           <header className="border-b border-border px-4 py-3">
             <p className="eyebrow text-muted-foreground">{t("chat.eyebrow")}</p>
             <h2 className="font-display text-base font-semibold">{t("chat.title")}</h2>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={busy || !messages.length}
+              onClick={() => {
+                setMessages([]);
+                clearError();
+              }}
+            >
+              {lang === "ar" ? "مسح المحادثة" : "Clear conversation"}
+            </Button>
           </header>
 
           <Conversation className="flex-1">
@@ -131,7 +144,20 @@ export function PlanChat() {
                 <Shimmer className="text-sm">{t("chat.thinking")}</Shimmer>
               )}
 
-              {error && <p className="text-sm text-destructive">{t("chat.error")}</p>}
+              {error && (
+                <div role="alert" className="space-y-2">
+                  <p className="text-sm text-destructive">{t("chat.error")}</p>
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => {
+                      void regenerate().catch(() => undefined);
+                    }}
+                  >
+                    {lang === "ar" ? "حاول مجدداً" : "Try again"}
+                  </Button>
+                </div>
+              )}
             </ConversationContent>
             <ConversationScrollButton />
           </Conversation>
@@ -165,7 +191,22 @@ export function PlanChat() {
                 maxLength={8000}
               />
               <PromptInputFooter className="justify-end">
-                <PromptInputSubmit status={status} disabled={busy || !input.trim()} />
+                <PromptInputSubmit
+                  status={status}
+                  onStop={() => {
+                    void stop();
+                  }}
+                  disabled={!busy && !input.trim()}
+                  aria-label={
+                    busy
+                      ? lang === "ar"
+                        ? "إيقاف الإجابة"
+                        : "Stop response"
+                      : lang === "ar"
+                        ? "إرسال"
+                        : "Send"
+                  }
+                />
               </PromptInputFooter>
             </PromptInput>
             <p className="mt-2 text-[0.6875rem] text-muted-foreground">{t("chat.disclaimer")}</p>

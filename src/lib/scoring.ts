@@ -236,9 +236,14 @@ export interface Recommendation {
   ranked: ScoredPlan[];
   winner: ScoredPlan;
   runnerUp: ScoredPlan | null;
+  roamingTradeoff: { alternative: ScoredPlan; extraMonthly: number } | null;
 }
 
-export function recommend(plans: Plan[], profile: UserProfile): Recommendation {
+export function includesRoaming(plan: Plan): boolean {
+  return plan.roaming.includedDataGb > 0 || plan.roaming.includedMinutes > 0;
+}
+
+export function recommend(plans: Plan[], profile: UserProfile): Recommendation | null {
   if (plans.length === 0) throw new Error("No plans are available to compare.");
   if (
     !Number.isFinite(profile.budget) ||
@@ -254,22 +259,34 @@ export function recommend(plans: Plan[], profile: UserProfile): Recommendation {
     .map((p) => scorePlan(p, profile, weights))
     .sort((a, b) => b.score - a.score || a.effectiveMonthly - b.effectiveMonthly);
 
+  const eligible = ranked.filter((r) => !profile.roaming || includesRoaming(r.plan));
+  if (eligible.length === 0) return null;
+  let winner = eligible[0]!;
+
   // "Cost matters most" → the cheapest plan that actually covers the user's needs wins.
   if (profile.priority === "cost") {
     const fits = (r: ScoredPlan) => r.subScores.data >= 1;
-    const cheapest = ranked
+    const cheapest = eligible
       .filter(fits)
       .sort((a, b) => a.effectiveMonthly - b.effectiveMonthly || b.score - a.score)[0];
-    if (cheapest && cheapest !== ranked[0]) {
-      ranked.splice(ranked.indexOf(cheapest), 1);
-      ranked.unshift(cheapest);
-    }
+    if (cheapest) winner = cheapest;
   }
 
-  const winner = ranked[0]!;
-  const runnerUp = ranked.find((r) => r.plan.operator !== winner.plan.operator) ?? null;
+  ranked.splice(ranked.indexOf(winner), 1);
+  ranked.unshift(winner);
+  const runnerUp = eligible.find((r) => r.plan.operator !== winner.plan.operator) ?? null;
+  const alternative = profile.roaming
+    ? recommend(plans, { ...profile, roaming: false })?.winner
+    : undefined;
+  const extraMonthly = alternative
+    ? round2(winner.effectiveMonthly - alternative.effectiveMonthly)
+    : 0;
+  const roamingTradeoff =
+    alternative && !includesRoaming(alternative.plan) && extraMonthly > 0
+      ? { alternative, extraMonthly }
+      : null;
 
-  return { weights, ranked, winner, runnerUp };
+  return { weights, ranked, winner, runnerUp, roamingTradeoff };
 }
 
 /** Headline explaining why the winner is the best match, driven by the user's priority and choices. */

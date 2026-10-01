@@ -390,6 +390,21 @@ function Index() {
                       </button>
                     ))}
                   </nav>
+                  {result.roamingTradeoff && (
+                    <aside className="rounded-xl border border-border bg-secondary p-5 space-y-3">
+                      <p className="text-sm">
+                        {ar
+                          ? `التجوال المضمّن يزيد التكلفة التقديرية بمقدار ${qar(result.roamingTradeoff.extraMonthly)} شهرياً. بدون التجوال: ${result.roamingTradeoff.alternative.plan.name} بسعر ${qar(result.roamingTradeoff.alternative.effectiveMonthly)} شهرياً.`
+                          : `Included roaming adds an estimated ${qar(result.roamingTradeoff.extraMonthly)}/mo. Without roaming: ${result.roamingTradeoff.alternative.plan.name} at ${qar(result.roamingTradeoff.alternative.effectiveMonthly)}/mo.`}
+                      </p>
+                      <Button
+                        variant="outline"
+                        onClick={() => setProfile((p) => ({ ...p, roaming: false }))}
+                      >
+                        {ar ? "لا أحتاج إلى التجوال" : "I don't need roaming"}
+                      </Button>
+                    </aside>
+                  )}
                   {view === "match" && (
                     <div className="relative">
                       <span className="absolute -top-3 right-6 z-10 rounded-sm bg-primary px-3 py-1 font-display text-[10px] font-bold uppercase tracking-widest text-primary-foreground shadow-card">
@@ -490,6 +505,20 @@ function Index() {
                     planName={`${result.winner.plan.operator} ${result.winner.plan.name}`}
                   />
                 </>
+              ) : valid && debouncedValid && plans.length > 0 && debouncedProfile.roaming ? (
+                <div className="rounded-xl border border-border bg-card p-6 space-y-3">
+                  <p>
+                    {ar
+                      ? "لا توجد باقة متاحة تتضمن التجوال. يمكنك إلغاء شرط التجوال أو مراجعة المشغّل بشأن باقة تجوال إضافية."
+                      : "No available plan includes roaming. Remove this requirement or ask the operator about a separate roaming pass."}
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => setProfile((p) => ({ ...p, roaming: false }))}
+                  >
+                    {ar ? "عرض الباقات بدون تجوال" : "Show plans without roaming"}
+                  </Button>
+                </div>
               ) : null}
             </div>
           </section>

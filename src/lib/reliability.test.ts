@@ -11,7 +11,7 @@ const profile: UserProfile = {
   minutes: 400,
   sms: 50,
   contract: "any",
-  roaming: true,
+  roaming: false,
   priority: "cost",
 };
 
@@ -34,7 +34,7 @@ describe("recommendation boundaries", () => {
           minutes: 0,
           sms: 0,
         });
-        for (const row of result.ranked) {
+        for (const row of result!.ranked) {
           expect(Number.isFinite(row.score)).toBe(true);
           expect(row.score).toBeGreaterThanOrEqual(0);
           expect(row.score).toBeLessThanOrEqual(100);
@@ -53,20 +53,23 @@ describe("recommendation boundaries", () => {
       overage: { dataPerGb: 5, voicePerMinute: 0, smsEach: 0 },
     };
     expect(overageMonthly(plan, profile)).toBe(75);
-    expect(recommend([plan], profile).winner.subScores.data).toBeCloseTo(0.5);
+    expect(recommend([plan], profile)!.winner.subScores.data).toBeCloseTo(0.5);
   });
   it("does not advertise paid roaming passes as included", () => {
     const plan: Plan = {
       ...plans[0]!,
       roaming: { ...plans[0]!.roaming, includedDataGb: 0, includedMinutes: 0, dailyPassPrice: 30 },
     };
-    const headline = matchHeadline(recommend([plan], profile).winner, profile);
+    const headline = matchHeadline(recommend([plan], profile)!.winner, {
+      ...profile,
+      roaming: true,
+    });
     expect(headline.chips).toContain("Roaming pass costs extra");
     expect(headline.chips).not.toContain("Roaming included");
   });
   it("does not promise sufficient data when no plan fits", () => {
     const plan: Plan = { ...plans[0]!, dataGb: 1, promo: null };
-    expect(matchHeadline(recommend([plan], profile).winner, profile).title).toContain(
+    expect(matchHeadline(recommend([plan], profile)!.winner, profile).title).toContain(
       "Closest available fit",
     );
   });
