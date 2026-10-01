@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "vite build && node scripts/prepare-sites.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
@@ -111,5 +111,5 @@
     "vite": "8.1.5",
     "vitest": "^5.0.1"
   },
-  "packageManager": "npm@11.11.0"
+  "packageManager": "npm@11.12.1"
 }

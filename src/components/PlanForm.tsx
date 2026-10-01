@@ -123,7 +123,7 @@ function NumberWithSlider({
   error?: string | undefined;
   hint?: string;
 }) {
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
   const decreaseLabel = t("form.decrease");
   const increaseLabel = t("form.increase");
   const clamped = Math.min(max, Math.max(min, Number.isFinite(value) ? value : min));
@@ -162,6 +162,7 @@ function NumberWithSlider({
           <Minus aria-hidden="true" className="size-4" />
         </Stepper>
         <Slider
+          dir={dir}
           size="lg"
           className="flex-1"
           aria-label={label}

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 
 const base = process.env.SMOKE_BASE_URL ?? "http://127.0.0.1:4173";
 for (const [path, title] of [
-  ["/", "Find your next mobile plan"],
-  ["/pricing", "Ooredoo and Vodafone price list"],
+  ["/", "Your next plan."],
+  ["/pricing", "A plan for your everyday."],
   ["/manage", "Manage your plans"],
   ["/coverage", "Coverage"],
   ["/faq", "Common questions"],
@@ -34,3 +34,6 @@ for (const body of [
   assert.equal(response.status, 400);
 }
 console.log("PASS chat rejects malformed and system-message input");
+const deniedJob = await fetch(`${base}/api/public/hooks/daily-price-check`, { method: "POST" });
+assert.equal(deniedJob.status, 401, "price check must reject unauthenticated calls");
+console.log("PASS price check requires authentication");

@@ -1,7 +1,7 @@
+import { useLocalized, promoText } from "@/lib/localized";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { OperatorBadge } from "@/components/OperatorBadge";
-import { qar, dataLabel, minutesLabel, smsLabel, contractLabel, roamingLabel } from "@/lib/format";
 import type { ScoredPlan } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import { ArrowDown, ArrowUp, TriangleAlert } from "lucide-react";
@@ -40,10 +40,11 @@ function valueFor(s: ScoredPlan, key: SortKey): number | string {
 }
 
 function OverBudgetChip() {
+  const { tr } = useLocalized();
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-warning/20 px-2 py-0.5 text-[11px] font-semibold text-warning-foreground">
       <TriangleAlert aria-hidden="true" className="size-3" />
-      Over budget
+      {tr("Over budget")}
     </span>
   );
 }
@@ -57,6 +58,8 @@ export function ComparisonTable({
   winnerId: string;
   onSelect: (s: ScoredPlan) => void;
 }) {
+  const { ar, lang, tr, qar, dataLabel, minutesLabel, smsLabel, contractLabel, roamingLabel } =
+    useLocalized();
   const [sortKey, setSortKey] = useState<SortKey>("score");
   const [dir, setDir] = useState<"asc" | "desc">("desc");
 
@@ -85,15 +88,15 @@ export function ComparisonTable({
   return (
     <section aria-labelledby="compare-heading" className="scroll-mt-20" id="compare">
       <h2 id="compare-heading" className="text-lg font-semibold text-foreground">
-        All plans compared
+        {tr("All plans compared")}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Sorted by how well each plan matches your answers.
+        {tr("Sorted by how well each plan matches your answers.")}
       </p>
 
       {/* Desktop table */}
       <div className="mt-4 hidden overflow-hidden rounded-sm border border-border bg-card shadow-card md:block">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-start text-sm">
           <caption className="sr-only">
             Every Ooredoo and Vodafone plan with score, price and allowances
           </caption>
@@ -101,7 +104,7 @@ export function ComparisonTable({
             <tr>
               {COLUMNS.map((col) => (
                 <th
-                  key={col.label}
+                  key={tr(col.label)}
                   scope="col"
                   aria-sort={
                     col.key && col.key === sortKey
@@ -118,7 +121,7 @@ export function ComparisonTable({
                       onClick={() => toggle(col.key as SortKey)}
                       className="inline-flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {col.label}
+                      {tr(col.label)}
                       {col.key === sortKey ? (
                         dir === "asc" ? (
                           <ArrowUp aria-hidden="true" className="size-3" />
@@ -128,7 +131,7 @@ export function ComparisonTable({
                       ) : null}
                     </button>
                   ) : (
-                    col.label
+                    tr(col.label)
                   )}
                 </th>
               ))}
@@ -146,8 +149,8 @@ export function ComparisonTable({
                 <td className="px-3 py-3 font-semibold tabular-nums">
                   {s.score}
                   {s.plan.id === winnerId ? (
-                    <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
-                      Best match
+                    <span className="ms-2 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
+                      {tr("Best match")}
                     </span>
                   ) : null}
                 </td>
@@ -179,7 +182,7 @@ export function ComparisonTable({
                 <td className="px-3 py-3 tabular-nums">
                   {s.plan.overage.dataPerGb === 0 ? "None" : qar(s.plan.overage.dataPerGb)}
                 </td>
-                <td className="px-3 py-3">{s.plan.promo ? s.plan.promo.label : "—"}</td>
+                <td className="px-3 py-3">{promoText(s.plan, lang)}</td>
               </tr>
             ))}
           </tbody>
@@ -201,42 +204,43 @@ export function ComparisonTable({
                   <OperatorBadge operator={s.plan.operator} />
                   <h3 className="mt-2 font-semibold text-card-foreground">{s.plan.name}</h3>
                 </div>
-                <div className="text-right">
+                <div className="text-end">
                   <p className="text-lg font-bold tabular-nums text-card-foreground">{s.score}</p>
-                  <p className="text-[11px] uppercase text-muted-foreground">match</p>
+                  <p className="text-[11px] uppercase text-muted-foreground">{tr("match")}</p>
                 </div>
               </div>
 
               <p className="text-sm font-medium text-card-foreground">
-                {qar(s.effectiveMonthly)}/mo effective
+                {qar(s.effectiveMonthly)}
+                {ar ? "/شهر فعلياً" : "/mo effective"}
               </p>
               <div className="flex flex-wrap gap-2">
                 {s.plan.id === winnerId ? (
                   <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
-                    Best match
+                    {tr("Best match")}
                   </span>
                 ) : null}
                 {s.overBudget ? <OverBudgetChip /> : null}
                 {s.plan.promo ? (
                   <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">
-                    {s.plan.promo.label}
+                    {promoText(s.plan, lang)}
                   </span>
                 ) : null}
               </div>
 
               <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-                <dt className="text-muted-foreground">Data</dt>
-                <dd className="text-right">{dataLabel(s.effectiveDataGb)}</dd>
-                <dt className="text-muted-foreground">Minutes</dt>
-                <dd className="text-right">{minutesLabel(s.plan.voiceMinutes)}</dd>
-                <dt className="text-muted-foreground">SMS</dt>
-                <dd className="text-right">{smsLabel(s.plan.sms)}</dd>
-                <dt className="text-muted-foreground">Roaming</dt>
-                <dd className="text-right">{roamingLabel(s.plan)}</dd>
-                <dt className="text-muted-foreground">Contract</dt>
-                <dd className="text-right">{contractLabel(s.plan.contractMonths)}</dd>
-                <dt className="text-muted-foreground">Overage / GB</dt>
-                <dd className="text-right">
+                <dt className="text-muted-foreground">{tr("Data")}</dt>
+                <dd className="text-end">{dataLabel(s.effectiveDataGb)}</dd>
+                <dt className="text-muted-foreground">{tr("Minutes")}</dt>
+                <dd className="text-end">{minutesLabel(s.plan.voiceMinutes)}</dd>
+                <dt className="text-muted-foreground">{tr("SMS")}</dt>
+                <dd className="text-end">{smsLabel(s.plan.sms)}</dd>
+                <dt className="text-muted-foreground">{tr("Roaming")}</dt>
+                <dd className="text-end">{roamingLabel(s.plan)}</dd>
+                <dt className="text-muted-foreground">{tr("Contract")}</dt>
+                <dd className="text-end">{contractLabel(s.plan.contractMonths)}</dd>
+                <dt className="text-muted-foreground">{tr("Overage / GB")}</dt>
+                <dd className="text-end">
                   {s.plan.overage.dataPerGb === 0 ? "None" : qar(s.plan.overage.dataPerGb)}
                 </dd>
               </dl>
@@ -246,7 +250,7 @@ export function ComparisonTable({
                 onClick={() => onSelect(s)}
                 className="self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                See full details
+                {tr("See full details")}
               </button>
             </Card>
           </li>

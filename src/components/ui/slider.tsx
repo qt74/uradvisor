@@ -28,6 +28,8 @@ const Slider = React.forwardRef<React.ElementRef<typeof SliderPrimitive.Root>, S
         <SliderPrimitive.Range className="absolute h-full bg-primary" />
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
+        aria-label={props["aria-label"]}
+        aria-valuetext={props["aria-valuetext"]}
         className={cn(
           "block rounded-full border-2 border-primary bg-background shadow-md transition-[box-shadow,transform] hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
           size === "lg" ? "size-7" : "size-4 border",

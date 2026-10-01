@@ -1,11 +1,11 @@
-# Combined URAdvisor release
+# Release notes — 1 October 2026
 
-- Integrated Plan Manager features into URAdvisor: create/edit/delete, statuses, tags, search, filters, sorting, browser persistence and catalog backups.
-- Connected active catalog entries to recommendations, prices, coverage and local guide responses.
-- Added authenticated administrator publication and a locked-down Supabase snapshot table; live configuration remains required.
-- Fixed temporary bonus-data overage calculations, empty-catalog behavior and misleading roaming labels.
-- Restored visible toast feedback, added functional copy/email drafts and provided a catalog assistant fallback.
-- Improved responsive form layout, invalid-field semantics, reduced-motion support and mobile access to results.
-- Added 38 automated tests, production smoke checks, CI, Node build/start scripts and setup/API/QA documentation.
+- Redesigned Advisor with a responsive header, logo, clearer form and result tabs.
+- Expanded Arabic/RTL support across recommendation, comparison, pricing, coverage and sharing.
+- Replaced estimated coverage scoring with official-source guidance and attributed population figures.
+- Added owner-only Resend delivery, validation, rate limiting and honest error states with email-draft fallback.
+- Added guarded Firecrawl price extraction, a database job lock, retryable alert outbox and daily workflow configuration. Live setup remains required.
+- Repaired three Vodafone links and the Hala redirect; protected unauthenticated price-check requests.
+- Added integration tests and refreshed production smoke expectations, service setup and verification documentation.
 
-Original source archives are unchanged. Existing Lovable integration and its default build target remain available.
+See VERIFICATION.md for tested behavior and remaining limits; SERVICES.md for credentials, database migrations and delivery verification. Original ZIP inputs remain unchanged.

@@ -1,8 +1,8 @@
+import { useLocalized, promoText } from "@/lib/localized";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { OperatorBadge } from "@/components/OperatorBadge";
 import { ScoreRing } from "@/components/ScoreRing";
-import { qar, contractLabel } from "@/lib/format";
 import { buildRationale } from "@/lib/rationale";
 import { matchHeadline, type ScoredPlan, type UserProfile, type Weights } from "@/lib/scoring";
 import { PromoTimeline } from "@/components/PromoTimeline";
@@ -22,7 +22,9 @@ export function RecommendationCard({
   onDetails: () => void;
   onCompare: () => void;
 }) {
-  const bullets = buildRationale(scored, profile, weights);
+  const { ar, lang, tr, qar, dataLabel, minutesLabel, smsLabel, contractLabel, roamingLabel } =
+    useLocalized();
+  const bullets = buildRationale(scored, profile, weights, lang);
   const p = scored.plan;
   const headline = matchHeadline(scored, profile);
 
@@ -31,10 +33,10 @@ export function RecommendationCard({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
-            Best match for you · {headline.title}
+            {ar ? "الباقة الأنسب لاحتياجاتك" : `Best match for you · ${headline.title}`}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {headline.chips.map((c) => (
+            {(ar ? [] : headline.chips).map((c) => (
               <span
                 key={c}
                 className="rounded-sm border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
@@ -48,7 +50,10 @@ export function RecommendationCard({
             <h2 className="text-2xl font-bold text-card-foreground">{p.name}</h2>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            <span className="capitalize">{p.planType}</span> · {contractLabel(p.contractMonths)}
+            <span className="capitalize">
+              {ar ? (p.planType === "prepaid" ? "مسبقة الدفع" : "آجلة الدفع") : p.planType}
+            </span>{" "}
+            · {contractLabel(p.contractMonths)}
           </p>
         </div>
         <ScoreRing score={scored.score} />
@@ -57,11 +62,14 @@ export function RecommendationCard({
       <div>
         <p className="text-4xl font-bold tracking-tight text-card-foreground">
           {qar(scored.effectiveMonthly)}
-          <span className="ml-1 text-base font-medium text-muted-foreground">/mo effective</span>
+          <span className="ms-1 text-base font-medium text-muted-foreground">
+            {ar ? "/شهر فعلياً" : "/mo effective"}
+          </span>
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          over {scored.horizon} months · list price {qar(scored.avgPromoMonthly)} +{" "}
-          {qar(scored.overageMonthly)} expected overage
+          {ar
+            ? `متوسط ${scored.horizon} شهراً: ${qar(scored.avgPromoMonthly)} للباقة + ${qar(scored.overageMonthly)} للاستخدام الإضافي المتوقع`
+            : `Over ${scored.horizon} months: ${qar(scored.avgPromoMonthly)} plan + ${qar(scored.overageMonthly)} expected overage`}
         </p>
       </div>
 
@@ -71,10 +79,10 @@ export function RecommendationCard({
         {scored.overBudget ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/20 px-3 py-1 text-xs font-semibold text-warning-foreground">
             <TriangleAlert aria-hidden="true" className="size-3.5" />
-            Over your budget
+            {tr("Over your budget")}
           </span>
         ) : null}
-        {p.perks.map((perk) => (
+        {(ar ? [] : p.perks).map((perk) => (
           <span
             key={perk}
             className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
@@ -98,10 +106,10 @@ export function RecommendationCard({
           onClick={onDetails}
           className="rounded-lg bg-foreground uppercase tracking-wide text-background hover:bg-foreground/90"
         >
-          See full details
+          {tr("See full details")}
         </Button>
         <Button variant="outline" onClick={onCompare}>
-          Compare plans
+          {tr("Compare plans")}
         </Button>
         <a
           href={planUrl(p)}
@@ -109,7 +117,7 @@ export function RecommendationCard({
           rel="noreferrer noopener"
           className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Open on {p.operator === "Ooredoo" ? "ooredoo.qa" : "vodafone.qa"}
+          {ar ? "اشترك لدى" : "Open on"} {p.operator === "Ooredoo" ? "ooredoo.qa" : "vodafone.qa"}
           <ExternalLink aria-hidden="true" className="size-4" />
         </a>
       </div>

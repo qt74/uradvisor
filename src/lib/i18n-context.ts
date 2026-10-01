@@ -89,8 +89,8 @@ export const DICT = {
   },
   "form.priority.coverage": { en: "Coverage", ar: "التغطية" },
   "form.priority.coverageHelp": {
-    en: "Favour the strongest network footprint.",
-    ar: "تفضيل الشبكة الأقوى تغطيةً.",
+    en: "Check official maps; coverage is not included in the score.",
+    ar: "راجع الخرائط الرسمية؛ التغطية غير محسوبة في الدرجة.",
   },
   "form.operator": { en: "Current operator (optional)", ar: "المشغّل الحالي (اختياري)" },
   "form.none": { en: "None", ar: "لا يوجد" },

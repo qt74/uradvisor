@@ -1,82 +1,108 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Copy, Share2 } from "lucide-react";
-import { qar, dataLabel } from "@/lib/format";
-import { emailDraft } from "@/lib/email";
-import { DATASET_UPDATED } from "@/data/plans";
+import { useLocalized, promoText } from "@/lib/localized";
+import { shareRecommendation } from "@/lib/contact.functions";
+import { CONTACT_EMAIL, emailDraft } from "@/lib/email";
 import type { ScoredPlan } from "@/lib/scoring";
-import { useI18n } from "@/lib/use-i18n";
-
 export function ShareRecommendation({ winner, rows }: { winner: ScoredPlan; rows: ScoredPlan[] }) {
-  const { lang } = useI18n();
-  const ar = lang === "ar";
-  const [to, setTo] = useState("");
+  const { ar, lang, qar, dataLabel } = useLocalized();
+  const [busy, setBusy] = useState(false);
+  const [website, setWebsite] = useState("");
+  const [result, setResult] = useState("");
+  const attempt = useRef<{ text: string; id: string } | null>(null);
   const text = [
     `URAdvisor — ${winner.plan.operator} ${winner.plan.name}`,
     ...rows
       .slice(0, 5)
       .map(
         (r) =>
-          `${r.plan.operator} ${r.plan.name}: ${qar(r.effectiveMonthly)}/mo effective, ${dataLabel(r.effectiveDataGb)}, score ${r.score}/100${r.overBudget ? " (over budget)" : ""}`,
+          `${r.plan.operator} ${r.plan.name}: ${qar(r.effectiveMonthly)} ${ar ? "شهرياً بمتوسط العروض والاستخدام الإضافي" : "monthly estimate including averaged offers and overage"} · ${dataLabel(r.effectiveDataGb)} · ${ar ? "درجة التطابق" : "match"} ${r.score}/100\n${promoText(r.plan, lang)}\n${ar ? "السعر الأساسي" : "Regular price"}: ${qar(r.plan.priceMonthly)}\n${r.plan.sourceUrl}`,
       ),
-    `Dataset: ${DATASET_UPDATED}. Confirm prices and conditions with the operator.`,
-  ].join("\n");
-  const copy = async () => {
+    ar
+      ? "تحقق من شروط المشغّل قبل الاشتراك."
+      : "Confirm terms with the operator before subscribing.",
+  ].join("\n\n");
+  const send = async () => {
+    setBusy(true);
+    setResult("");
+    if (attempt.current?.text !== text) attempt.current = { text, id: crypto.randomUUID() };
     try {
-      await navigator.clipboard.writeText(text);
-      toast.success(ar ? "تم نسخ المقارنة" : "Comparison copied");
-    } catch {
-      toast.error(
-        ar
-          ? "تعذر النسخ. استخدم البريد الإلكتروني."
-          : "Copy unavailable. Use the email option instead.",
+      const r = await shareRecommendation({
+        data: { rowsText: text, lang, website, requestId: attempt.current.id },
+      });
+      setResult(
+        r.ok
+          ? ar
+            ? "قبلت خدمة البريد المقارنة للإرسال. لم يتم تأكيد وصولها إلى صندوق الوارد بعد."
+            : "Email provider accepted the comparison. Inbox delivery is not yet confirmed."
+          : ar
+            ? "لم تُرسل المقارنة. خدمة البريد غير متاحة؛ استخدم مسودة البريد أدناه."
+            : "Comparison not sent. Email service is unavailable; use the draft below.",
       );
+    } catch {
+      setResult(ar ? "تعذر الإرسال؛ حاول لاحقاً." : "Could not send; try again later.");
+    } finally {
+      setBusy(false);
     }
   };
-
   return (
-    <section className="rounded-2xl border border-border bg-card p-6 shadow-card sm:p-7">
-      <h2 className="flex items-center gap-2 font-display text-xl font-bold">
-        <Share2 aria-hidden="true" className="size-5 text-primary" />
+    <section className="rounded-2xl border bg-card p-6 space-y-4">
+      <h2 className="flex gap-2 text-xl font-bold">
+        <Share2 aria-hidden="true" />
         {ar ? "شارك المقارنة" : "Share your comparison"}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="text-sm">
         {ar
-          ? "انسخ النتائج أو افتح مسودة في تطبيق البريد لمراجعتها وإرسالها."
-          : "Copy the results or open an email draft to review and send yourself."}
+          ? "إرسال المقارنة إلى فريق مرشد الباقات:"
+          : "Send this comparison to the URAdvisor team:"}{" "}
+        <bdi>{CONTACT_EMAIL}</bdi>
       </p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          try {
-            window.location.href = emailDraft(to.trim(), `URAdvisor: ${winner.plan.name}`, text);
-          } catch {
-            toast.error(ar ? "أدخل بريداً إلكترونياً صحيحاً" : "Enter a valid email address");
+      <input
+        tabIndex={-1}
+        aria-hidden="true"
+        className="hidden"
+        autoComplete="off"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+      />
+      <div className="flex flex-wrap gap-3">
+        <Button disabled={busy} onClick={() => void send()}>
+          {busy
+            ? ar
+              ? "جارٍ الإرسال…"
+              : "Sending…"
+            : ar
+              ? "إرسال المقارنة بالبريد"
+              : "Send comparison by email"}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() =>
+            void navigator.clipboard.writeText(text).then(
+              () => toast.success(ar ? "تم النسخ" : "Copied"),
+              () => toast.error(ar ? "تعذر النسخ" : "Could not copy"),
+            )
           }
-        }}
-        className="mt-5 flex flex-wrap items-end gap-3"
-      >
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <Label htmlFor="share-to">{ar ? "البريد الإلكتروني للمستلم" : "Recipient email"}</Label>
-          <Input
-            id="share-to"
-            type="email"
-            required
-            maxLength={255}
-            autoComplete="email"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </div>
-        <Button type="submit">{ar ? "افتح مسودة بريد" : "Open email draft"}</Button>
-        <Button type="button" variant="outline" onClick={() => void copy()}>
-          <Copy className="size-4" aria-hidden="true" />
+        >
+          <Copy aria-hidden="true" />
           {ar ? "نسخ المقارنة" : "Copy comparison"}
         </Button>
-      </form>
+        <a
+          className="self-center underline text-sm"
+          href={emailDraft(
+            CONTACT_EMAIL,
+            ar ? "مقارنة باقات URAdvisor" : "URAdvisor comparison",
+            text,
+          )}
+        >
+          {ar ? "افتح مسودة في تطبيق البريد" : "Open in your email app"}
+        </a>
+      </div>
+      <p role="status" className="text-sm">
+        {result}
+      </p>
     </section>
   );
 }

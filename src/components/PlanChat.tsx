@@ -51,7 +51,25 @@ export function PlanChat() {
         {
           id: crypto.randomUUID(),
           role: "assistant",
-          parts: [{ type: "text", text: planGuide(value, lang, plans) }],
+          parts: [
+            {
+              type: "text",
+              text: planGuide(
+                value,
+                lang,
+                plans,
+                messages
+                  .slice(-2)
+                  .map((m) =>
+                    m.parts
+                      .filter((p) => p.type === "text")
+                      .map((p) => p.text)
+                      .join(" "),
+                  )
+                  .join(" "),
+              ),
+            },
+          ],
         },
       ]);
     } else {

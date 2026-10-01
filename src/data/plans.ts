@@ -117,30 +117,20 @@ export interface OperatorProfile {
   zoneIds: ZoneId[];
 }
 
-/**
- * Coverage scores are derived from the Opensignal Qatar Mobile Network Experience
- * report (November 2025), where Ooredoo took eight national awards and Vodafone four.
- * They are a relative quality indicator, not an operator-published coverage percentage.
- */
+/** Legacy schema field only; coverage is excluded from scoring. See data/coverage.ts. */
 export const OPERATOR_PROFILES: Record<Operator, OperatorProfile> = {
   Ooredoo: {
     operator: "Ooredoo",
-    coverageScore: 95,
-    coverageBasis: "Opensignal Qatar, Nov 2025 — 8 national awards",
-    highlights: [
-      "Fastest overall and 5G download speeds",
-      "Best Consistent Quality and Video Experience",
-    ],
+    coverageScore: 50,
+    coverageBasis: "Consult the official operator map; no comparable location score",
+    highlights: ["Official coverage sources: /coverage"],
     zoneIds: ["qatar", "gcc", "europe", "asia", "americas", "africa"],
   },
   Vodafone: {
     operator: "Vodafone",
-    coverageScore: 91,
-    coverageBasis: "Opensignal Qatar, Nov 2025 — 4 national awards",
-    highlights: [
-      "Best Games Experience, overall and on 5G",
-      "Strong availability and reliability scores",
-    ],
+    coverageScore: 50,
+    coverageBasis: "Consult the official operator map; no comparable location score",
+    highlights: ["Official coverage sources: /coverage"],
     zoneIds: ["qatar", "gcc", "europe", "asia", "americas", "africa"],
   },
 };
@@ -167,8 +157,8 @@ export const DATA_SOURCES = [
     url: "https://www.ooredoo.qa/web/en/postpaid-plans/shahry/",
   },
   {
-    label: "Opensignal Qatar Mobile Network Experience, Nov 2025",
-    url: "https://insights.opensignal.com/reports/2025/11/qatar/mobile-network-experience",
+    label: "Ooredoo official coverage report, Q2 2025",
+    url: "https://www.ooredoo.com/wp-content/uploads/2025/11/Country-deep-dives.pdf#page=5",
   },
 ];
 

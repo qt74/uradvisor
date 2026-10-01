@@ -1,211 +1,112 @@
 import { useState } from "react";
-import { Card } from "@/components/ui/card";
-import { OperatorBadge } from "@/components/OperatorBadge";
-import { OPERATOR_PROFILES, ROAMING_ZONES, type Plan, type ZoneId } from "@/data/plans";
-import { cn } from "@/lib/utils";
-import { Check, Star, X } from "lucide-react";
-
-interface MapPlan {
-  plan: Plan;
-  score?: number;
-  isWinner?: boolean;
-}
-
-/** Schematic node positions — a diagram of reach, not a geographic map. */
-const NODES: Record<ZoneId, { x: number; y: number }> = {
-  qatar: { x: 50, y: 50 },
-  gcc: { x: 50, y: 18 },
-  europe: { x: 16, y: 30 },
-  asia: { x: 85, y: 38 },
-  americas: { x: 15, y: 72 },
-  africa: { x: 82, y: 78 },
-};
-
-export function CoverageMap({ plans, winnerId }: { plans: MapPlan[]; winnerId?: string }) {
-  const [activeZone, setActiveZone] = useState<ZoneId>("qatar");
-  const zone = ROAMING_ZONES.find((z) => z.id === activeZone)!;
-
-  const covers = (p: Plan, id: ZoneId) => (id === "qatar" ? true : p.roaming.zoneIds.includes(id));
-
-  const withZone = plans.filter((m) => covers(m.plan, activeZone));
-  const withoutZone = plans.filter((m) => !covers(m.plan, activeZone));
-
+import type { Plan, ZoneId } from "@/data/plans";
+import { useLocalized } from "@/lib/localized";
+import { OFFICIAL_COVERAGE } from "@/data/coverage";
+const zones: { id: ZoneId; en: string; ar: string }[] = [
+  { id: "qatar", en: "Qatar", ar: "قطر" },
+  { id: "gcc", en: "GCC", ar: "دول الخليج" },
+  { id: "europe", en: "Europe", ar: "أوروبا" },
+  { id: "asia", en: "Asia", ar: "آسيا" },
+  { id: "americas", en: "Americas", ar: "الأمريكتان" },
+  { id: "africa", en: "Africa", ar: "أفريقيا" },
+];
+export function CoverageMap({
+  plans,
+  winnerId,
+}: {
+  plans: { plan: Plan; score?: number }[];
+  winnerId?: string;
+}) {
+  const { ar, roamingLabel } = useLocalized();
+  const [zone, setZone] = useState<ZoneId>("qatar");
+  const eligible = plans.filter(
+    ({ plan: p }) =>
+      zone === "qatar" ||
+      ((p.roaming.includedDataGb > 0 || p.roaming.includedMinutes > 0) &&
+        p.roaming.zoneIds.includes(zone)),
+  );
   return (
-    <section aria-labelledby="coverage-heading" className="scroll-mt-20" id="coverage">
-      <h2 id="coverage-heading" className="text-lg font-semibold text-foreground">
-        Coverage & roaming map
+    <section id="coverage" className="space-y-5 scroll-mt-20">
+      <h2 className="text-xl font-bold">
+        {ar ? "التغطية الرسمية ومزايا التجوال" : "Official coverage and roaming allowances"}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Pick a region to see which plans keep working there, and how each network scores at home.
+      <p className="text-sm text-muted-foreground">
+        {ar
+          ? "تحقق من عنوانك على خريطة المشغّل. نسب تغطية السكان لا تضمن إشارة داخل المباني أو سرعة معينة. لا نستخدم درجات تغطية تقديرية في التوصيات."
+          : "Check your address on the operator’s map. Population coverage does not guarantee indoor reception or speed. Estimated coverage scores are excluded from recommendations."}
       </p>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-        <Card className="gap-4 rounded-sm p-4 shadow-card sm:p-5">
-          <svg
-            viewBox="0 0 100 100"
-            role="group"
-            aria-label="Schematic roaming regions"
-            className="w-full"
-          >
-            {ROAMING_ZONES.filter((z) => z.id !== "qatar").map((z) => {
-              const n = NODES[z.id];
-              const home = NODES.qatar;
-              const reachable = withZone.length > 0;
-              return (
-                <line
-                  key={`l-${z.id}`}
-                  x1={home.x}
-                  y1={home.y}
-                  x2={n.x}
-                  y2={n.y}
-                  className={cn(
-                    "stroke-border",
-                    activeZone === z.id && reachable && "stroke-primary",
-                  )}
-                  strokeWidth={activeZone === z.id ? 0.9 : 0.5}
-                  strokeDasharray="2 2"
-                />
-              );
-            })}
-            {ROAMING_ZONES.map((z) => {
-              const n = NODES[z.id];
-              const active = activeZone === z.id;
-              return (
-                <g key={z.id}>
-                  <circle
-                    cx={n.x}
-                    cy={n.y}
-                    r={z.id === "qatar" ? 9 : 7.5}
-                    className={cn(
-                      "cursor-pointer transition-colors",
-                      active ? "fill-primary" : "fill-secondary stroke-border",
-                    )}
-                    strokeWidth={0.6}
-                  />
-                  <text
-                    x={n.x}
-                    y={n.y + 0.9}
-                    textAnchor="middle"
-                    className={cn(
-                      "pointer-events-none select-none text-[3.4px] font-semibold",
-                      active ? "fill-primary-foreground" : "fill-foreground",
-                    )}
-                  >
-                    {z.short}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-
-          <div className="flex flex-wrap gap-2">
-            {ROAMING_ZONES.map((z) => (
-              <button
-                key={z.id}
-                type="button"
-                aria-pressed={activeZone === z.id}
-                onClick={() => setActiveZone(z.id)}
-                className={cn(
-                  "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                  activeZone === z.id
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-card-foreground hover:bg-accent hover:text-accent-foreground",
-                )}
-              >
-                {z.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            {Object.values(OPERATOR_PROFILES).map((op) => (
-              <div key={op.operator} className="rounded-sm border border-border p-3">
-                <OperatorBadge operator={op.operator} />
-                <p className="mt-2 text-2xl font-bold tabular-nums text-card-foreground">
-                  {op.coverageScore}
-                  <span className="text-sm font-medium text-muted-foreground">/100</span>
-                </p>
-                <div
-                  className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted"
-                  role="img"
-                  aria-label={`${op.operator} network score ${op.coverageScore} out of 100`}
-                >
-                  <div className="h-full bg-primary" style={{ width: `${op.coverageScore}%` }} />
-                </div>
-                <p className="mt-2 text-xs text-muted-foreground">{op.coverageBasis}</p>
-                <ul className="mt-1.5 space-y-0.5 text-xs text-card-foreground">
-                  {op.highlights.map((h) => (
-                    <li key={h}>· {h}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card className="gap-3 rounded-sm p-4 shadow-card sm:p-5" aria-live="polite">
-          <div>
-            <h3 className="font-semibold text-card-foreground">{zone.label}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{zone.blurb}</p>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Included here ({withZone.length})
-            </p>
-            <ul className="mt-2 space-y-1.5">
-              {withZone.length === 0 ? (
-                <li className="text-sm text-muted-foreground">
-                  No plan in this list includes roaming here — you would add a travel pass.
-                </li>
-              ) : (
-                withZone.map((m) => (
-                  <li key={m.plan.id} className="flex items-start gap-2 text-sm">
-                    <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
-                    <span className="text-card-foreground">
-                      {m.plan.operator} {m.plan.name}
-                      {m.plan.id === winnerId ? (
-                        <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
-                          <Star aria-hidden="true" className="size-3" />
-                          Your match
-                        </span>
-                      ) : null}
-                      {activeZone !== "qatar" && m.plan.roaming.includedDataGb > 0 ? (
-                        <span className="text-muted-foreground">
-                          {" "}
-                          — {m.plan.roaming.includedDataGb} GB roaming data
-                        </span>
-                      ) : null}
-                    </span>
-                  </li>
-                ))
-              )}
-            </ul>
-          </div>
-
-          {withoutZone.length > 0 ? (
-            <details className="rounded-sm border border-border p-3">
-              <summary className="cursor-pointer text-sm font-medium text-card-foreground">
-                Not included here ({withoutZone.length})
-              </summary>
-              <ul className="mt-2 space-y-1.5">
-                {withoutZone.map((m) => (
-                  <li key={m.plan.id} className="flex items-start gap-2 text-sm">
-                    <X
-                      aria-hidden="true"
-                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                    />
-                    <span className="text-muted-foreground">
-                      {m.plan.operator} {m.plan.name}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : null}
-        </Card>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {OFFICIAL_COVERAGE.map((op) => (
+          <article key={op.operator} className="rounded-xl border bg-card p-5 space-y-3">
+            <h3 className="text-lg font-bold">{ar ? op.nameAr : op.operator}</h3>
+            <p className="text-sm leading-7">{ar ? op.ar : op.en}</p>
+            <a
+              href={ar ? op.urlAr : op.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex rounded-lg bg-primary px-4 py-2 text-primary-foreground text-sm"
+            >
+              {ar ? "افتح خريطة المشغّل الرسمية" : "Open official operator coverage map"}
+            </a>
+            <a
+              href={op.report}
+              target="_blank"
+              rel="noreferrer"
+              className="block text-sm underline"
+            >
+              {ar ? "مصدر البيانات" : "Data source"}
+            </a>
+          </article>
+        ))}
       </div>
+      <p className="text-xs text-muted-foreground">
+        {ar
+          ? "تمت مراجعة المصادر في 24 سبتمبر 2026. الخرائط لدى المشغّلين؛ لا تتوفر لدينا بيانات جغرافية رسمية لإعادة رسمها."
+          : "Sources checked 24 September 2026. Maps are hosted by the operators; official geographic datasets for redrawing them are not available here."}
+      </p>
+      <h3 className="font-semibold">
+        {ar ? "مزايا الباقة حسب منطقة التجوال" : "Plan allowances by roaming region"}
+      </h3>
+      <div className="flex flex-wrap gap-2">
+        {zones.map((z) => (
+          <button
+            type="button"
+            key={z.id}
+            aria-pressed={zone === z.id}
+            onClick={() => setZone(z.id)}
+            className={`rounded-full border px-4 py-2 text-sm ${zone === z.id ? "bg-primary text-primary-foreground" : ""}`}
+          >
+            {ar ? z.ar : z.en}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm">
+        {ar
+          ? "هذه قائمة مزايا وليست خريطة إشارة. تختلف الدول والشبكات الشريكة؛ تحقق من وجهتك قبل السفر."
+          : "This is an allowance list, not a signal map. Countries and partner networks vary; confirm your destination before travelling."}
+      </p>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {eligible.map(({ plan: p }) => (
+          <li key={p.id} className="rounded-lg border p-3 text-sm">
+            <bdi>
+              {p.operator} {p.name}
+            </bdi>
+            {p.id === winnerId ? (
+              <span className="ms-2 text-primary">{ar ? "الأنسب لك" : "Your match"}</span>
+            ) : null}
+            <p className="text-muted-foreground">
+              {zone === "qatar" ? (ar ? "الشبكة المحلية" : "Home network") : roamingLabel(p)}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {!eligible.length && (
+        <p>
+          {ar
+            ? "لا توجد مزايا تجوال مشمولة لهذه المنطقة في الباقات المعروضة."
+            : "No listed plan includes a roaming allowance for this region."}
+        </p>
+      )}
     </section>
   );
 }

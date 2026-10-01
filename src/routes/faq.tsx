@@ -105,8 +105,8 @@ const SECTIONS: { title: { en: string; ar: string }; items: Qa[] }[] = [
           ar: "أي شبكة تتمتع بتغطية أفضل في قطر؟",
         },
         a: {
-          en: "Both cover the populated country well. Independent Opensignal measurements put Ooredoo marginally ahead on overall experience, with Vodafone close behind and competitive on speed. The Coverage map page shows each network's quality score and how it feeds into your match score when you choose coverage as your priority.",
-          ar: "كلتا الشبكتين تغطيان المناطق المأهولة جيداً. تضع قياسات Opensignal المستقلة شبكة Ooredoo متقدمة بفارق بسيط في التجربة العامة، مع اقتراب Vodafone ومنافستها في السرعة. تعرض صفحة خريطة التغطية درجة جودة كل شبكة وكيف تدخل في درجة تطابقك عند اختيار التغطية كأولوية.",
+          en: "Check official coverage maps at your address. Population reach and outdoor predictions cannot guarantee indoor reception. Estimated coverage scores are excluded from recommendations.",
+          ar: "تحقق من عنوانك على خرائط المشغّلين الرسمية. تختلف تغطية السكان والتوقعات الخارجية والأداء داخل المباني. يستبعد المرشد درجات التغطية التقديرية من التوصيات.",
         },
       },
       {

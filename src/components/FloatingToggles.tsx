@@ -12,8 +12,8 @@ export function FloatingToggles() {
       dir="ltr"
       className="z-[60] mx-5 mb-6 flex gap-2 rtl:flex-row-reverse lg:fixed lg:bottom-5 lg:left-5 lg:m-0 lg:flex-col lg:rtl:left-auto lg:rtl:right-5"
     >
-      <LanguageToggle className="size-12 rounded-xl border border-border bg-card text-card-foreground shadow-lg backdrop-blur transition-transform hover:scale-105 lg:rounded-full" />
-      <ThemeToggle className="size-12 rounded-xl border border-border bg-card text-card-foreground shadow-lg backdrop-blur transition-transform hover:scale-105 lg:rounded-full" />
+      <LanguageToggle className="h-12 min-w-24 px-3 rounded-xl border border-border bg-card text-card-foreground shadow-lg backdrop-blur transition-transform hover:scale-105 lg:rounded-full" />
+      <ThemeToggle className="h-12 min-w-24 px-3 rounded-xl border border-border bg-card text-card-foreground shadow-lg backdrop-blur transition-transform hover:scale-105 lg:rounded-full" />
     </div>
   );
 }

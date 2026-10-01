@@ -1,43 +1,37 @@
-# Verification and handoff
+# Verification and handoff — 1 October 2026
 
-## Acceptance commands
+## Verified
 
-Requires Node.js 24. Run `npm ci`, then `npm run check`: TypeScript, 38 tests and ESLint must pass.
-Run `npm run build:node` and start the production server with `PORT=4173` and `HOST=127.0.0.1`.
-Run `npm run smoke`: Advisor, pricing, manager, coverage, FAQ and sign-in return 200; unknown routes return 404; invalid chat requests return 400.
-On PowerShell set `$env:PORT='4173'; $env:HOST='127.0.0.1'` before `npm start`.
+- `npm run check`: TypeScript, 51 tests, ESLint.
+- `npm run build:node`: production Node build succeeds. Windows dependency tracing requires normal filesystem read access.
+- Production HTTP checks: /, /pricing, /manage, /coverage, /faq and /auth return 200; unknown routes return 404; malformed chat input returns 400.
+- Fixed three Vodafone 404 links and an incorrect Hala redirect. Replacement plan pages, coverage pages and tariff PDFs responded successfully on 1 October.
+- Production dependency audit: no high/critical findings; one low-severity esbuild development-server advisory remains.
 
-## Browser checks performed
+## Repeatable acceptance steps
 
-- Advisor: default recommendation, invalid budget, reset, details drawer and navigation.
-- Assistant: catalog fallback responds to the 30 GB prompt with catalog-backed prices.
-- Pricing: Vodafone + prepaid filter returns four bundled plans.
-- Coverage: GCC region selection updates the pressed state.
-- Sharing: copy action displays its success notification. Email drafts are encoded by tested helpers; no email was sent.
-- Language/theme: English/Arabic and light/dark toggles work. At phone width, Advisor and manager had no horizontal document overflow.
-- Manager: create a tagged draft, search, reload, edit price, activate, and confirm the record appears in pricing. The temporary record was removed and no longer appears in the catalog.
-- Manager: empty filter state and mobile layout verified. No console errors observed during these checks.
+1. Node 24: `npm ci`, `npm run check`, `npm run build:node`.
+2. PowerShell: `$env:PORT='4173'; $env:HOST='127.0.0.1'; npm start`.
+3. Separate terminal: `npm run smoke`. All assertions must pass, including protected price-check rejection.
+4. Open /; increase budget by 5 QAR. Input, summary and recommendation must update after 150 ms. Check min/max, direct entry, invalid values and reset.
+5. Test data/minutes/SMS sliders with keyboard; toggle roaming and change contract/priority.
+6. Open every navigation link, result tab, details drawer and operator source. Filter prices by both operators and prepaid/postpaid.
+7. Repeat in Arabic at phone and desktop widths; check RTL, prices, discount duration and shared comparison text.
+8. Test catalog create/edit/activate/export/import using disposable records; drafts must not appear in comparisons.
+9. Ask the assistant about discounts, duration, post-discount price, comparisons and cancellation. Unknown policy must not be invented.
+10. Follow SERVICES.md to verify real email delivery, database publishing and a real provider price change before marking integrations complete.
 
-## Manual release checklist
+## QA limits and open items
 
-- [ ] Repeat browser checks in Chrome, Safari and Firefox on actual phone and desktop devices.
-- [ ] Create a draft in /manage; verify it is absent from comparisons. Activate it and verify the price appears in /pricing and its source link is correct.
-- [ ] Export the catalog; import that backup in a separate test browser; verify all fields survive. Import validation is automated; the browser file chooser round-trip still needs this manual check.
-- [ ] Retire/delete a test record; verify it disappears from comparisons; confirm an empty active catalog produces an empty state.
-- [ ] Configure Supabase and apply both SQL files; verify unauthenticated/non-admin publishing is rejected and admin publication works.
-- [ ] Confirm published records exclude internal notes, drafts and retired records. Open a clean browser to verify publication and test rollback by republishing a backup.
-- [ ] Configure and verify connected AI, owner authentication and scheduled jobs in staging if needed.
-- [ ] Refresh tariff data from operator sources before public release.
+- Latest interactive browser verification was blocked by a saved browser permission for localhost:4180, even after conversational approval. Earlier Arabic/mobile checks do not replace a final release retest.
+- The user's stale localhost:5173 preview had no running server and failed to load client code. The development server was restarted; reload the page.
+- Resend, Firecrawl and server database credentials are absent from the live site. No inbox delivery or real price-change alert is confirmed.
+- Owner authentication, live database publication and scheduled jobs need configured accounts and migrations 0000–0002. GitHub Actions require a GitHub repository; Sites source storage does not run them.
+- Advanced owner/manager screens and some detailed plan data remain English. Safari/Firefox and real-device QA remain manual.
+- Bundled tariff data is dated 20 September 2026; link validation does not refresh every price or promotion. Prepaid effective monthly comparisons remain estimates.
+- Official coverage links and reported population figures are supplied; there is no verified address-level GIS dataset or comparable Vodafone population percentage.
+- No claim of 100% test coverage or zero possible failures is made.
 
-## Known limitations
+## Deployment / rollback
 
-- No public hosting deployment or live Supabase publication performed. A runnable Node production build is supplied instead.
-- Browser edits are origin-specific local storage. Export backups; they do not automatically sync across devices. Shared publication requires an admin account, database credentials and migration.
-- Supabase storage adapter is mock-tested. Full live auth/database integration requires staging credentials.
-- Connected AI was not called. The clearly labeled catalog guide works without it.
-- Email opens a user-reviewed draft. Automatic outbound delivery remains unconfigured.
-- Detailed manager/catalog/comparison text is partly English; RTL controls work, but translation is not complete.
-- The MCP tools and scheduled price checks retain the bundled catalog. They do not yet consume published overrides.
-- Prepaid prices reflect a recharge cycle, which may be 28 days; effective comparisons are estimates, not guaranteed monthly bills.
-- Dependency audit: four moderate findings in the full dependency tree; production-only audit reports one low esbuild finding, no high/critical findings. No breaking forced downgrade was applied.
-- Coverage percentage was not measured; passing tests are not a coverage guarantee.
+Build the Cloudflare target with `npm run build` and publish through Sites. Retain the prior saved version for rollback. For Node hosting, use the separate Node build above. Back up the published catalog before service migrations or price refreshes; restore a known catalog snapshot if necessary. Never package .env, service secrets or node_modules with source delivery.

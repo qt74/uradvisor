@@ -1,0 +1,22 @@
+name: Official price refresh
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: official-price-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check official operator prices
+        env:
+          SITE_URL: ${{ vars.URADVISOR_SITE_URL }}
+          PRICE_CHECK_SECRET: ${{ secrets.PRICE_CHECK_SECRET }}
+        run: |
+          test -n "$SITE_URL" && test -n "$PRICE_CHECK_SECRET"
+          curl --fail-with-body --max-time 600 --retry 0 -X POST "$SITE_URL/api/public/hooks/daily-price-check" -H "Authorization: Bearer $PRICE_CHECK_SECRET" > result.json
+          python -c 'import json; r=json.load(open("result.json")); print(r); assert r["ran"], r["message"]; assert not r.get("emailReason"), r.get("emailReason")'

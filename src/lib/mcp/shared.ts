@@ -34,7 +34,7 @@ export const toPlanJson = (plan: Plan) => ({
         label: plan.promo.label,
       }
     : null,
-  coverageScore: plan.coverageScore,
+  coverageScore: null, // No verified location score; use /coverage.
   perks: [...plan.perks],
   network: [...plan.network],
   source: plan.source,

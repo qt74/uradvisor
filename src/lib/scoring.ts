@@ -157,7 +157,7 @@ export function subScoresFor(plan: Plan, profile: UserProfile, effective: number
     sms,
     contract,
     roaming,
-    coverage: plan.coverageScore / 100,
+    coverage: 0,
   };
 }
 
@@ -168,7 +168,7 @@ const BASE_WEIGHTS: Weights = {
   sms: 0.05,
   contract: 0.1,
   roaming: 0.05,
-  coverage: 0.15,
+  coverage: 0,
 };
 
 const PRIORITY_MULTIPLIERS: Record<Priority, Partial<Weights>> = {
@@ -286,7 +286,7 @@ export function matchHeadline(
         : `Closest available fit for your ${profile.dataGb} GB`
       : profile.priority === "performance"
         ? `Most usage for your money — ${data}${p.voiceMinutes === null ? ", unlimited minutes" : ""}`
-        : `Strongest network for your needs — coverage ${p.coverageScore}/100`;
+        : "Best fit on usage and cost; check official coverage at your address";
   const chips: string[] = [];
   chips.push(
     winner.overBudget

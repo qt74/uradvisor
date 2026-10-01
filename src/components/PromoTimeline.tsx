@@ -1,58 +1,30 @@
 import type { Plan } from "@/data/plans";
-import { promoSchedule } from "@/lib/promo";
-import { qar } from "@/lib/format";
-import { Sparkles, CalendarClock } from "lucide-react";
-
-/** Shows how long a promo runs and what happens when it drops out. */
+import { promoText, useLocalized } from "@/lib/localized";
 export function PromoTimeline({ plan, compact = false }: { plan: Plan; compact?: boolean }) {
-  const s = promoSchedule(plan);
-  if (!s) return null;
-
-  const pct = Math.min(100, Math.round((s.months / s.horizon) * 100));
-
+  const { ar, lang, qar } = useLocalized();
+  const p = plan.promo;
+  if (!p) return null;
+  const price =
+    p.type === "fixed_off"
+      ? Math.max(0, plan.priceMonthly - p.value)
+      : p.type === "percent_off"
+        ? Math.max(0, plan.priceMonthly * (1 - p.value / 100))
+        : plan.priceMonthly;
   return (
-    <div className="rounded-sm border border-success/30 bg-success/8 p-4">
-      <p className="flex items-center gap-1.5 text-sm font-semibold text-success">
-        <Sparkles aria-hidden="true" className="size-4" />
-        {s.label}
+    <div className="rounded-xl border border-success/30 bg-success/10 p-4 space-y-2 text-sm">
+      <p className="font-semibold">{promoText(plan, lang)}</p>
+      <p>
+        {ar
+          ? `${qar(price)} خلال أول ${p.months} أشهر، ثم ${qar(plan.priceMonthly)}. تُطبق شروط الأهلية لدى المشغّل.`
+          : `${qar(price)} for the first ${p.months} months, then ${qar(plan.priceMonthly)}. Operator eligibility terms apply.`}
       </p>
-
-      <div className="mt-3">
-        <div
-          className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted"
-          role="img"
-          aria-label={`Promo covers ${s.months} of ${s.horizon} months`}
-        >
-          <div className="h-full bg-success" style={{ width: `${pct}%` }} />
-        </div>
-        <div className="mt-1.5 flex justify-between text-[11px] font-medium text-muted-foreground">
-          <span>{s.windowLabel}</span>
-          <span>{s.months >= s.horizon ? `${s.horizon} months` : `to month ${s.horizon}`}</span>
-        </div>
-      </div>
-
-      <p className="mt-2 flex items-start gap-1.5 text-xs text-foreground">
-        <CalendarClock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-        <span>
-          {s.kind === "price" ? (
-            <>
-              {qar(s.promoMonthly)}/mo for {s.months} month{s.months === 1 ? "" : "s"}, then{" "}
-              {qar(s.fullMonthly)}/mo. {s.dropOutLabel}.
-            </>
-          ) : (
-            <>
-              Adds {s.bonusDataGb} GB a month. {s.dropOutLabel}.
-            </>
-          )}
-        </span>
-      </p>
-
-      {!compact && s.kind === "price" ? (
-        <p className="mt-1.5 text-xs text-muted-foreground">
-          Saves {qar(s.totalSaving)} in total; averaged out that is {qar(s.averageMonthly)}/mo over{" "}
-          {s.horizon} months, which is the price we score.
+      {!compact && (
+        <p className="text-xs">
+          {ar
+            ? "التكلفة الفعلية أعلاه متوسط للمقارنة وليست مبلغ كل فاتورة."
+            : "The effective cost above is an average for comparison, not each bill’s amount."}
         </p>
-      ) : null}
+      )}
     </div>
   );
 }

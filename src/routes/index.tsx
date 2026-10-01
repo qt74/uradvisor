@@ -12,8 +12,8 @@ import { CoverageMap } from "@/components/CoverageMap";
 import { PlanDetailDrawer } from "@/components/PlanDetailDrawer";
 import { WeightsPanel } from "@/components/WeightsPanel";
 import { ScoreRing } from "@/components/ScoreRing";
-import { qar } from "@/lib/format";
-import { BadgeCheck, HelpCircle, LineChart, Map, RotateCcw, Signal, Table2 } from "lucide-react";
+import { useLocalized } from "@/lib/localized";
+import { BadgeCheck, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/use-i18n";
 import { trackPlanEvent } from "@/lib/analytics";
@@ -74,18 +74,29 @@ function useDebounced<T>(value: T, delay: number): T {
   return debounced;
 }
 
-const railLink =
-  "flex size-11 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
-
 function Index() {
   const { plans, local } = useCatalog();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const ar = lang === "ar";
+  const { qar } = useLocalized();
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [selected, setSelected] = useState<ScoredPlan | null>(null);
+  const [view, setView] = useState<"match" | "compare" | "coverage" | "all">("match");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const errors = validate(profile);
+  if (ar)
+    for (const key of Object.keys(errors) as (keyof UserProfile)[])
+      errors[key] =
+        (
+          {
+            budget: "أدخل ميزانية بين 30 و1000 ريال قطري.",
+            dataGb: "أدخل كمية بيانات بين 1 و200 جيجابايت.",
+            minutes: "أدخل دقائق بين 0 و10000.",
+            sms: "أدخل عدد رسائل بين 0 و5000.",
+          } as Record<string, string>
+        )[key] ?? "راجع القيمة المدخلة.";
   const valid = Object.keys(errors).length === 0;
   const debouncedProfile = useDebounced(profile, 150);
   const debouncedValid = Object.keys(validate(debouncedProfile)).length === 0;
@@ -138,84 +149,115 @@ function Index() {
     }
   }, [result, winnerId, runnerUpId, debouncedProfile]);
 
-  const scrollTo = (id: string) =>
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-
   return (
-    <div className="flex min-h-screen flex-col bg-background lg:flex-row">
-      {/* Dark navigation rail */}
-      <nav
-        aria-label="Sections"
-        className="flex flex-row items-center gap-3 bg-foreground px-4 py-3 lg:sticky lg:top-0 lg:h-screen lg:w-20 lg:shrink-0 lg:flex-col lg:items-center lg:gap-8 lg:py-8"
-      >
-        <span className="flex size-10 items-center justify-center rounded-sm bg-background">
-          <span aria-hidden="true" className="block size-4 rotate-45 border-2 border-primary" />
-        </span>
-        <span className="hidden font-display text-sm font-bold text-background lg:block lg:[writing-mode:vertical-rl]">
-          {t("app.name")}
-        </span>
-        <div className="ml-auto flex flex-row gap-2 lg:ml-0 lg:mt-2 lg:flex-col lg:gap-4">
-          <span aria-current="page" className={`${railLink} bg-background/10 text-background`}>
-            <Signal aria-hidden="true" className="size-5" />
-            <span className="sr-only">{t("nav.advisor")}</span>
-          </span>
-          <Link
-            to="/pricing"
-            aria-label={t("nav.pricing")}
-            className={`${railLink} text-background/50 hover:text-background`}
-          >
-            <Table2 aria-hidden="true" className="size-5" />
-          </Link>
-          <Link
-            to="/coverage"
-            aria-label={t("nav.coverage")}
-            className={`${railLink} text-background/50 hover:text-background`}
-          >
-            <Map aria-hidden="true" className="size-5" />
-          </Link>
-          <Link
-            to="/faq"
-            aria-label={t("nav.faq")}
-            className={`${railLink} text-background/50 hover:text-background`}
-          >
-            <HelpCircle aria-hidden="true" className="size-5" />
-          </Link>
-          <Link
-            to="/admin"
-            aria-label="Owner dashboard"
-            className={`${railLink} text-background/50 hover:text-background`}
-          >
-            <LineChart aria-hidden="true" className="size-5" />
-          </Link>
-        </div>
-      </nav>
-
+    <div className="min-h-screen bg-background">
       {/* Main dashboard */}
-      <main className="min-w-0 flex-1 px-5 py-7 pb-24 sm:px-8 lg:px-10 lg:py-9 lg:pb-24">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("home.title")}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{t("home.subtitle")}</p>
+      <main className="mx-auto max-w-[1440px] min-w-0 px-5 py-8 pb-24 sm:px-8 lg:px-12">
+        <header className="advisor-hero">
+          <div className="hero-copy">
+            <p className="hero-kicker">
+              <span />{" "}
+              {ar ? "دليلك لباقات الجوال في قطر" : "A LITTLE CLARITY. A BETTER CONNECTION."}
+            </p>
+            <h1>
+              {ar ? (
+                <>
+                  باقتك المناسبة.
+                  <br />
+                  <em>بكل وضوح.</em>
+                </>
+              ) : (
+                <>
+                  Your next plan.
+                  <br />
+                  <em>Made simple.</em>
+                </>
+              )}
+            </h1>
+            <p className="hero-description">
+              {ar
+                ? "قارن أوريدو وفودافون حسب استخدامك، وافهم ما تدفعه وما تحصل عليه."
+                : "Ooredoo or Vodafone? Find what fits your life, see the real trade-offs, and choose with confidence."}
+            </p>
+            <a href="#your-usage" className="hero-cta">
+              {ar ? "اكتشف باقتك" : "Find my plan"}
+              <span aria-hidden="true">↗</span>
+            </a>
+            <div className="hero-proof">
+              <span>{ar ? "مقارنة مجانية" : "Free to compare"}</span>
+              <span>·</span>
+              <span>{ar ? "بدون تسجيل" : "No sign-up needed"}</span>
+            </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-success/40 bg-success/12 px-3 py-1.5 text-xs font-semibold text-success">
-            <BadgeCheck aria-hidden="true" className="size-3.5" />
-            {t("home.realPrices")} · {DATASET_UPDATED}
-          </span>
+          <div className="hero-visual">
+            <div className="signal-orbit orbit-one" />
+            <div className="signal-orbit orbit-two" />
+            <div className="hero-mini-card">
+              <span className="mini-status">{ar ? "مصمم حول احتياجاتك" : "BUILT AROUND YOU"}</span>
+              <div className="flex items-center gap-3 mt-6">
+                <img src="/logo.svg" alt="" className="size-12" />
+                <div>
+                  <strong>{ar ? "اختيارك يبدأ هنا" : "Your ideal connection"}</strong>
+                  <p className="text-xs opacity-60 mt-1">
+                    {ar ? "الميزانية + الاستخدام + السفر" : "Budget + usage + your next trip"}
+                  </p>
+                </div>
+              </div>
+              <div className="hero-budget">
+                <span>{ar ? "ميزانيتك الشهرية" : "Your monthly budget"}</span>
+                <strong>
+                  {profile.budget}
+                  <small>{ar ? "ر.ق" : "QAR"}</small>
+                </strong>
+              </div>
+              <div className="mini-bars" aria-hidden="true">
+                {[30, 46, 37, 64, 48, 76, 59, 91, 73, 100, 88, 115].map((h, i) => (
+                  <span key={i} style={{ height: h }} />
+                ))}
+              </div>
+              <div className="flex justify-between text-xs mt-4">
+                <span>
+                  {profile.dataGb} {ar ? "جيجابايت" : "GB of data"}
+                </span>
+                <span>
+                  {profile.minutes} {ar ? "دقيقة" : "minutes"}
+                </span>
+              </div>
+            </div>
+            <div className="hero-operator-chip">
+              <i />
+              {ar ? "أوريدو + فودافون" : "Ooredoo + Vodafone"}
+            </div>
+          </div>
         </header>
+        <div className="workspace-heading" id="your-usage">
+          <div>
+            <p className="eyebrow text-primary">
+              {ar ? "01 / اكتشف الأنسب لك" : "01 / FIND YOUR FIT"}
+            </p>
+            <h2>{ar ? "احتياجاتك أولاً." : "Let’s make it personal."}</h2>
+          </div>
+          <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+            <BadgeCheck className="size-4" />
+            {t("home.realPrices")} · {ar ? "20 سبتمبر 2026" : DATASET_UPDATED}
+          </span>
+        </div>
 
         <div className="mb-5 flex flex-wrap items-center gap-3 text-sm">
           <Link to="/manage" className="font-semibold text-primary underline underline-offset-4">
-            Manage plans
+            {ar ? "إدارة الباقات" : "Manage plans"}
           </Link>
           {local && (
-            <span className="text-muted-foreground">Using your browser’s custom catalog</span>
+            <span className="text-muted-foreground">
+              {ar ? "تستخدم كتالوجاً مخصصاً في متصفحك" : "Using your browser’s custom catalog"}
+            </span>
           )}
         </div>
         {plans.length === 0 && (
           <p role="status" className="mb-6 rounded-xl border border-border bg-card p-5">
             No active plans. Activate a plan in{" "}
             <Link to="/manage" className="underline">
-              Manage plans
+              {ar ? "إدارة الباقات" : "Manage plans"}
             </Link>{" "}
             to see recommendations.
           </p>
@@ -235,7 +277,8 @@ function Index() {
         <div className="grid grid-cols-12 items-start gap-6">
           {/* Configuration column */}
           <section
-            aria-label="Your usage"
+            id="usage-form"
+            aria-label={ar ? "استخدامك" : "Your usage"}
             className="col-span-12 flex flex-col gap-6 xl:col-span-4"
           >
             <PlanForm
@@ -249,19 +292,22 @@ function Index() {
                 {t("home.yourProfile")}
               </p>
               <p className="mt-2 font-display text-xl font-bold">
-                {qar(profile.budget)}/mo · {profile.dataGb} GB
+                {qar(profile.budget)}
+                {ar ? "/شهر" : "/mo"} · {profile.dataGb} {ar ? "جيجابايت" : "GB"}
               </p>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 <div className="rounded bg-background/10 p-2">
-                  <p className="text-[9px] uppercase opacity-60">Data</p>
-                  <p className="text-xs font-bold">{profile.dataGb} GB</p>
+                  <p className="text-[9px] uppercase opacity-60">{ar ? "البيانات" : "Data"}</p>
+                  <p className="text-xs font-bold">
+                    {profile.dataGb} {ar ? "جيجابايت" : "GB"}
+                  </p>
                 </div>
                 <div className="rounded bg-background/10 p-2">
-                  <p className="text-[9px] uppercase opacity-60">Min</p>
+                  <p className="text-[9px] uppercase opacity-60">{ar ? "الدقائق" : "Min"}</p>
                   <p className="text-xs font-bold">{profile.minutes}</p>
                 </div>
                 <div className="rounded bg-background/10 p-2">
-                  <p className="text-[9px] uppercase opacity-60">SMS</p>
+                  <p className="text-[9px] uppercase opacity-60">{ar ? "الرسائل" : "SMS"}</p>
                   <p className="text-xs font-bold">{profile.sms}</p>
                 </div>
               </div>
@@ -275,7 +321,11 @@ function Index() {
                 <div className="mt-4 flex items-center justify-between border-t border-background/10 pt-4">
                   <span className="text-sm opacity-70">{t("home.priority")}</span>
                   <span className="rounded bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
-                    {profile.priority}
+                    {ar
+                      ? { cost: "التكلفة", performance: "الأداء", coverage: "التغطية" }[
+                          profile.priority
+                        ]
+                      : profile.priority}
                   </span>
                 </div>
               ) : null}
@@ -288,8 +338,8 @@ function Index() {
             <div className="space-y-1 border-t border-border pt-5 text-xs text-muted-foreground">
               <p className="font-semibold text-foreground">{t("home.privacy")}</p>
               <p>
-                {t("home.dataset")} {DATASET_VERSION}, {t("home.checked")} {DATASET_UPDATED} ·{" "}
-                {t("home.datasetLine")} ·{" "}
+                {t("home.dataset")} {DATASET_VERSION}, {t("home.checked")}{" "}
+                {ar ? "20 سبتمبر 2026" : DATASET_UPDATED} · {t("home.datasetLine")} ·{" "}
                 <Link to="/pricing" className="underline underline-offset-2">
                   {t("home.seeEvery")}
                 </Link>
@@ -299,7 +349,10 @@ function Index() {
           </section>
 
           {/* Results column */}
-          <section aria-label="Recommendation" className="col-span-12 xl:col-span-8">
+          <section
+            aria-label={ar ? "التوصية" : "Recommendation"}
+            className="col-span-12 xl:col-span-8"
+          >
             <div
               ref={resultsRef}
               aria-live="polite"
@@ -313,73 +366,109 @@ function Index() {
               ) : result ? (
                 <>
                   <p className="sr-only">
-                    Top recommendation: {result.winner.plan.operator} {result.winner.plan.name} at{" "}
-                    {result.winner.effectiveMonthly} Qatari riyals per month, match score{" "}
-                    {result.winner.score}.
+                    {ar
+                      ? `التوصية: ${result.winner.plan.operator} ${result.winner.plan.name}، بسعر فعلي ${qar(result.winner.effectiveMonthly)} شهرياً، درجة ${result.winner.score}.`
+                      : `Recommended: ${result.winner.plan.name}, ${qar(result.winner.effectiveMonthly)}/month, score ${result.winner.score}.`}
                   </p>
 
-                  <div className="relative">
-                    <span className="absolute -top-3 right-6 z-10 rounded-sm bg-primary px-3 py-1 font-display text-[10px] font-bold uppercase tracking-widest text-primary-foreground shadow-card">
-                      {profile.priority === "cost"
-                        ? "Cheapest fit"
-                        : profile.priority === "performance"
-                          ? "Best performance"
-                          : "Best coverage"}
-                    </span>
-                    <RecommendationCard
-                      scored={result.winner}
-                      profile={debouncedProfile}
-                      weights={result.weights}
-                      onDetails={() => openDetails(result.winner)}
-                      onCompare={() => scrollTo("side-by-side")}
-                    />
-                  </div>
-
-                  <div className="grid items-stretch gap-6 md:grid-cols-2">
-                    {result.runnerUp ? (
-                      <RunnerUpCard
-                        scored={result.runnerUp}
-                        winner={result.winner}
+                  <nav aria-label={ar ? "عرض النتائج" : "Results view"} className="results-tabs">
+                    {(
+                      [
+                        ["match", ar ? "توصيتك" : "Your match"],
+                        ["compare", ar ? "قارن الباقات" : "Compare"],
+                        ["coverage", ar ? "التغطية" : "Coverage"],
+                        ["all", ar ? "كل الباقات" : "All plans"],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={view === id}
+                        onClick={() => setView(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </nav>
+                  {view === "match" && (
+                    <div className="relative">
+                      <span className="absolute -top-3 right-6 z-10 rounded-sm bg-primary px-3 py-1 font-display text-[10px] font-bold uppercase tracking-widest text-primary-foreground shadow-card">
+                        {profile.priority === "cost"
+                          ? ar
+                            ? "أقل تكلفة مناسبة"
+                            : "Cheapest fit"
+                          : profile.priority === "performance"
+                            ? ar
+                              ? "أفضل ملاءمة للاستخدام"
+                              : "Best performance"
+                            : ar
+                              ? "تحقق من التغطية لدى المشغّل"
+                              : "Verify operator coverage"}
+                      </span>
+                      <RecommendationCard
+                        scored={result.winner}
                         profile={debouncedProfile}
                         weights={result.weights}
-                        onDetails={() => openDetails(result.runnerUp!)}
+                        onDetails={() => openDetails(result.winner)}
+                        onCompare={() => setView("compare")}
                       />
-                    ) : null}
-                    <div className="flex items-center justify-between gap-4 rounded-xl border border-foreground/10 bg-card p-6 shadow-card">
-                      <div>
-                        <p className="eyebrow text-muted-foreground">{t("home.matchScore")}</p>
-                        <p className="mt-3 font-display text-3xl font-bold text-primary">
-                          {result.winner.score}
-                          <span className="text-sm font-normal text-muted-foreground">/100</span>
-                        </p>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          {result.winner.plan.operator} {result.winner.plan.name} ·{" "}
-                          {qar(result.winner.effectiveMonthly)}/mo {t("home.effective")}
-                        </p>
-                      </div>
-                      <ScoreRing score={result.winner.score} />
                     </div>
-                  </div>
+                  )}
 
-                  <PlanCompare
-                    ranked={result.ranked}
-                    defaultIds={[
-                      result.winner.plan.id,
-                      ...(result.runnerUp ? [result.runnerUp.plan.id] : []),
-                    ]}
-                    onDetails={openDetails}
-                  />
+                  {view === "match" && (
+                    <div className="grid items-stretch gap-6 md:grid-cols-2">
+                      {result.runnerUp ? (
+                        <RunnerUpCard
+                          scored={result.runnerUp}
+                          winner={result.winner}
+                          profile={debouncedProfile}
+                          weights={result.weights}
+                          onDetails={() => openDetails(result.runnerUp!)}
+                        />
+                      ) : null}
+                      <div className="flex items-center justify-between gap-4 rounded-xl border border-foreground/10 bg-card p-6 shadow-card">
+                        <div>
+                          <p className="eyebrow text-muted-foreground">{t("home.matchScore")}</p>
+                          <p className="mt-3 font-display text-3xl font-bold text-primary">
+                            {result.winner.score}
+                            <span className="text-sm font-normal text-muted-foreground">/100</span>
+                          </p>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {result.winner.plan.operator} {result.winner.plan.name} ·{" "}
+                            {qar(result.winner.effectiveMonthly)}
+                            {ar ? "/شهر" : "/mo"} {t("home.effective")}
+                          </p>
+                        </div>
+                        <ScoreRing score={result.winner.score} />
+                      </div>
+                    </div>
+                  )}
 
-                  <CoverageMap
-                    plans={result.ranked.map((r) => ({ plan: r.plan, score: r.score }))}
-                    winnerId={result.winner.plan.id}
-                  />
+                  {view === "compare" && (
+                    <PlanCompare
+                      ranked={result.ranked}
+                      defaultIds={[
+                        result.winner.plan.id,
+                        ...(result.runnerUp ? [result.runnerUp.plan.id] : []),
+                      ]}
+                      onDetails={openDetails}
+                    />
+                  )}
 
-                  <ComparisonTable
-                    ranked={result.ranked}
-                    winnerId={result.winner.plan.id}
-                    onSelect={openDetails}
-                  />
+                  {view === "coverage" && (
+                    <CoverageMap
+                      plans={result.ranked.map((r) => ({ plan: r.plan, score: r.score }))}
+                      winnerId={result.winner.plan.id}
+                    />
+                  )}
+
+                  {view === "all" && (
+                    <ComparisonTable
+                      ranked={result.ranked}
+                      winnerId={result.winner.plan.id}
+                      onSelect={openDetails}
+                    />
+                  )}
 
                   <ShareRecommendation
                     winner={result.winner}

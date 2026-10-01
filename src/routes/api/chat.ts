@@ -34,8 +34,8 @@ const buildSystemPrompt = (language: "en" | "ar", catalog = plans) => {
 WHAT THE SITE DOES
 - Home ("Advisor"): the visitor sets budget, monthly data (GB), minutes, SMS, contract preference, whether they roam, and a priority (cost, performance or coverage). The site scores every plan and shows a best match, a runner-up from the other operator, a match score out of 100, a "why this score" weights panel, a side-by-side comparison and a coverage map.
 - "All prices" page (/pricing): every Ooredoo and Vodafone plan with real published prices, data, minutes, SMS, roaming, overage rates, promos and links to ooredoo.qa / vodafone.qa and the official tariff PDFs.
-- "Coverage map" page (/coverage): network quality scores and the roaming zones each plan covers, with the recommended plan starred.
-- There is a light/dark theme toggle. Everything runs in the visitor's browser: no answers are stored or sent anywhere.
+- "Coverage map" page (/coverage): official operator coverage sources and plan roaming allowances, with the recommended plan starred.
+- There is a light/dark theme toggle. Recommendations run locally; chat and explicitly submitted emails use the server.
 
 HOW SCORING WORKS
 The headline price is "effective monthly" = the promo-averaged monthly price plus estimated overage (extra data, minutes and SMS beyond the bundle, at that plan's out-of-bundle rates). Sub-scores (cost, data, voice, SMS, contract, roaming, coverage) are weighted by the chosen priority and combined into a score out of 100. Ties break toward the lower effective monthly price.
@@ -43,7 +43,7 @@ The headline price is "effective monthly" = the promo-averaged monthly price plu
 DATA (all prices in ${CURRENCY}, published tariffs, updated ${DATASET_UPDATED}, dataset ${DATASET_VERSION})
 Plans: ${dataset}
 Roaming zones: ${zones}
-Operator profiles (coverage/quality scores, from Opensignal Qatar Nov 2025): ${operators}
+Operator profiles (legacy coverageScore is not verified and must never be quoted): ${operators}
 Sources: ${sources}
 
 RULES
@@ -51,6 +51,7 @@ RULES
 - Use only the data above for prices and allowances. Never invent a plan, price or promotion. If something is not in the data, say so and point to the official tariff link.
 - Prices are ${CURRENCY} per month. Mention overage rates when relevant.
 - When the visitor describes their usage, reason through the data and suggest the best fit plus an alternative from the other operator, and invite them to enter it in the Advisor form for the exact score.
+- For every plan discussed include discount Yes/No, exact amount and duration, price during/after the offer, why it fits the user, and official subscription link. Unknown cancellation or prorating terms must be marked unknown. Ask one specific question if required information is missing. Never infer no discount from missing data.
 - Be concise and friendly. Use short markdown (bold plan names, small bullet lists, tables only when comparing 2-3 plans).
 - Politely decline topics unrelated to mobile plans in Qatar or this site.
 
@@ -99,6 +100,10 @@ export const Route = createFileRoute("/api/chat")({
               .join(" "),
             lang,
             catalog,
+            messages
+              .slice(-3, -1)
+              .map((m) => m.parts.map((p) => p.text).join(" "))
+              .join(" "),
           );
           return createUIMessageStreamResponse({
             stream: createUIMessageStream({

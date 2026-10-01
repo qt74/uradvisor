@@ -1,19 +1,19 @@
 # URAdvisor
 
-Qatar mobile-plan comparison website built with React 19, TypeScript, TanStack Start, Tailwind CSS and optional Supabase services.
+Qatar mobile-plan Advisor and catalog manager. React 19, TypeScript, TanStack Start, Vite, Tailwind CSS; optional Supabase, Resend and Firecrawl integrations.
 
-## Run locally
+## Quick start
 
-Requires Node.js 24 and npm. The supplied tariff catalog works without AI or server-side database credentials.
+Use Node.js 24 and npm 11:
 
 ```sh
 npm ci
 npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
-Open http://127.0.0.1:5173. Keep the terminal running.
+Open http://127.0.0.1:5173. Bundled comparison, Arabic/English, plan editing, and the catalog chatbot work without service credentials. Public Supabase settings are needed for owner login. Copy `.env.example` to `.env.local` for your own account settings. Credentials are intentionally excluded from the source ZIP.
 
-## Verify and run a production build
+## Checks and production
 
 ```sh
 npm run check
@@ -21,45 +21,39 @@ npm run build:node
 npm start
 ```
 
-The Node server uses PORT (default 3000) and HOST. The existing npm run build retains Lovable/Cloudflare target detection. npm is the validated local/CI workflow; package-lock.json is authoritative for it. bun.lock is retained from the original export.
+`PORT` defaults to 3000. `npm run build` produces Cloudflare Workers output plus the Sites `dist/server/index.js` and `dist/client` layout. `npm run build:node` produces `.output/server/index.mjs` for a Node host. Build one target at a time. `npm run smoke` checks an active server on port 4173; set `SMOKE_BASE_URL` to override.
 
 ## Features
 
-- Automatic recommendations with budget, data, minutes, SMS, contract, roaming and priority controls.
-- Sortable comparison table, three-plan comparison, plan details, tariff links and a schematic roaming-region explorer.
-- Pricing catalog, operator/type filters, FAQs, light/dark themes and Arabic controls with RTL layout. Some detailed comparison/catalog copy remains English.
-- Catalog-backed plan guide when AI is not configured; existing connected AI path activates with LOVABLE_API_KEY.
-- Copy recommendations, or prepare email drafts. The visitor reviews and sends drafts in their own email client. A configured email client is required; no automatic email delivery is claimed.
+- Redesigned responsive landing page, logo, navigation and focused comparison tabs.
+- Budget/data sliders, roaming preferences, price calculations, plan details, operator filters and comparisons.
+- Arabic/English public Advisor, pricing, coverage and shared-email content; RTL layout and Arabic typography.
+- Official Ooredoo population coverage figures and operator coverage-map links; unverified coverage scores are excluded from ranking.
+- `/manage`: create/edit/delete plans, tags, status, search, import/export and local persistence. The advanced owner editor remains English.
+- Catalog-backed chatbot with discount amounts/duration, during/after prices and explicit policy limitations; optional AI gateway.
+- Server email submissions to abouzoora@gmail.com using Resend, with plain-text and escaped RTL HTML, retry keys and a shared rate limit. Without configuration, the UI clearly reports failure and offers an email-app draft.
+- Firecrawl price adapter validates matching names, currency, billing period and quoted evidence; incomplete source extraction leaves the catalog unchanged. Known prices/promotions update the shared catalog; failed alert delivery remains pending in a database outbox.
 
-## Optional services
+## Services and known limits
 
-Copy .env.example to .env.local and configure public Supabase URL/key for owner authentication. Never expose SUPABASE_SERVICE_ROLE_KEY or LOVABLE_API_KEY through VITE_ variables. The Node production process needs server secrets supplied through its environment.
+Read [SERVICES.md](SERVICES.md) before enabling email or automatic prices. Resend/Firecrawl/server database credentials and domain DNS access were not available during this handoff. No real email delivery, live scrape, real price-change alert or uradvisor.com DNS verification is claimed. Automated integration tests use mocks.
 
-Owner dashboard and scheduled price-check services additionally require Supabase server credentials, the schema/RLS setup and a configured scheduler. These integrations are preserved but not validated against a live account. The existing notify.server.ts delivery adapter remains a stub; automatic delivery is not enabled.
+The supplied catalog is dated 20 September 2026. Operator plan names stay as published. Roaming lists are allowance regions, not geographic signal predictions. Public operator data has different dates and methods; it cannot prove reception at a user's address. See `src/data/coverage.ts` for sources.
 
-Analytics is off unless VITE_ENABLE_ANALYTICS=true. Before enabling it, disclose the anonymous budget/data buckets sent to Supabase and configure the database policies. Chat input is sent to the local server and, when configured, to the AI provider. Comparison calculations remain in-browser.
+Local catalog edits override the shared catalog in that browser until restored. Owner publishing requires Supabase admin authorization. Do not mistake local edits for a public update. Existing MCP tools continue to use the bundled catalog.
 
-## Architecture
+## Files
 
-- src/data/plans.ts: supplied catalog and source links; refresh against operator tariffs before release.
-- src/lib/scoring.ts: pure ranking and horizon-based cost calculations.
-- src/lib/plan-guide.ts: deterministic catalog fallback, explicitly labeled in replies.
-- src/routes: public pages, server routes and protected owner area.
-- src/components: usage form, comparison, map, sharing and assistant.
-- src/lib/*.test.ts: scoring, dataset, input validation and email-draft regression tests.
+- `src/routes`: pages, chat endpoint and protected price-check hook.
+- `src/components`: UI, logo navigation, usage controls and bilingual comparisons.
+- `src/data`: bundled plans and official coverage references.
+- `src/lib`: scoring, localization, chatbot, email, price ingestion and unit tests.
+- `drizzle/migrations`: Supabase PostgreSQL schema, RLS and delivery/job locks.
+- `.github/workflows`: CI and daily price-check workflow (requires a GitHub remote and configured secrets).
+- `public`: static assets including the SVG logo.
 
-## Release and rollback
+See [VERIFICATION.md](VERIFICATION.md), [API.md](API.md) and [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
-Run checks and the target production build, configure secrets on the host, smoke-test all public routes and authentication in staging, and confirm current tariffs. Keep the prior deployment and back up the database before migrations. Roll back application code to the prior build; use backward-compatible migrations rather than automatically reversing database changes.
+## Deployment and rollback
 
-See VERIFICATION.md for checked flows and remaining integration limits. No public deployment is included in this local handoff.
-
-## Integrated Plan Manager
-
-Open /manage for create/edit/delete, search, operator/status/tag filters, price sorting, internal notes, validated import/export and persistent browser storage. The features from plan-manager.zip are integrated into the existing TanStack site rather than adding a second Next.js server or SQLite database. Full tariff details are preserved. Draft and retired records are excluded from recommendations; an empty active catalog shows an explicit empty state.
-
-Local edits update the Advisor, pricing, coverage and quick guide in this browser. Other tabs on the same origin receive storage updates. Private/incognito storage is temporary; export backups. The manager's detailed editor remains English.
-
-To enable shared publishing, apply drizzle/migrations/0001_published_catalog.sql after the existing backend schema, configure server Supabase credentials, sign in as an administrator at /admin, then use Publish active plans. The server checks the admin role and strips drafts, retired entries and internal notes. Public visitors without local overrides load the published catalog. This remote path is implemented and mock-tested, but requires live staging verification. The existing MCP tools and price-check job still use the bundled source catalog.
-
-Run npm run smoke against the production server on port 4173, or set SMOKE_BASE_URL to its actual origin.
+The existing public deployment is managed by Sites; `.openai/hosting.json` identifies its project. A different owner should register their own hosting project instead of using that identity. Supply server secrets through the host's secret settings. Keep the previous deployment and a database backup; roll back code to the previous saved version rather than reversing database migrations automatically.

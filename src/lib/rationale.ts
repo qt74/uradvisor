@@ -36,11 +36,24 @@ function criterionSentence(c: Criterion, s: ScoredPlan, profile: UserProfile): s
           ? `No roaming bundle — you would rely on the ${qar(p.roaming.dailyPassPrice)} daily pass abroad.`
           : "No roaming allowance — abroad you would pay the standard per-MB rate or add a travel pass.";
     case "coverage":
-      return `${p.operator} scores ${p.coverageScore}/100 on network quality (Opensignal Qatar, Nov 2025).`;
+      return "Verify your address on the official operator coverage map.";
   }
 }
 
-export function buildRationale(s: ScoredPlan, profile: UserProfile, weights: Weights): string[] {
+export function buildRationale(
+  s: ScoredPlan,
+  profile: UserProfile,
+  weights: Weights,
+  lang: "en" | "ar" = "en",
+): string[] {
+  if (lang === "ar")
+    return [
+      `التكلفة الفعلية ${s.effectiveMonthly} ر.ق شهرياً؛ ميزانيتك ${profile.budget} ر.ق${s.overBudget ? "، وهذه الباقة تتجاوزها" : ""}.`,
+      `البيانات ${s.effectiveDataGb ?? "غير محدودة"} جيجابايت مقابل استخدامك المتوقع ${profile.dataGb} جيجابايت.`,
+      profile.roaming
+        ? `تشمل ${s.plan.roaming.includedDataGb} جيجابايت و${s.plan.roaming.includedMinutes} دقيقة تجوال؛ تحقق من الوجهة.`
+        : `الالتزام ${s.plan.contractMonths} شهر؛ تحقق من شروط الإلغاء لدى المشغّل.`,
+    ];
   const top = CRITERIA.filter((c) => weights[c] > 0)
     .sort((a, b) => s.contributions[b] - s.contributions[a])
     .slice(0, 2);
@@ -69,7 +82,13 @@ export function buildRunnerUpReasons(
   winner: ScoredPlan,
   profile: UserProfile,
   weights: Weights,
+  lang: "en" | "ar" = "en",
 ): string[] {
+  if (lang === "ar")
+    return [
+      `تكلفة هذا البديل ${runnerUp.effectiveMonthly} ر.ق مقابل ${winner.effectiveMonthly} ر.ق للباقة المختارة.`,
+      `درجة ملاءمته لاحتياجاتك ${runnerUp.score} مقابل ${winner.score}.`,
+    ];
   const reasons: string[] = [];
   const diff = Math.round((runnerUp.effectiveMonthly - winner.effectiveMonthly) * 100) / 100;
 

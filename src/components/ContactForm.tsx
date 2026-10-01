@@ -1,11 +1,12 @@
-import { useState } from "react";
-import { CONTACT_EMAIL, emailDraft } from "@/lib/email";
+import { useRef, useState } from "react";
+import { CONTACT_EMAIL } from "@/lib/email";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/use-i18n";
+import { submitContactMessage } from "@/lib/contact.functions";
 import { Mail } from "lucide-react";
 
 export function ContactForm({ planId, planName }: { planId?: string; planName?: string }) {
@@ -15,6 +16,8 @@ export function ContactForm({ planId, planName }: { planId?: string; planName?: 
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [failure, setFailure] = useState("");
+  const attempt = useRef<{ body: string; id: string } | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,12 +27,28 @@ export function ContactForm({ planId, planName }: { planId?: string; planName?: 
         toast.error(t("contact.failed"));
         return;
       }
-      window.location.href = emailDraft(
-        CONTACT_EMAIL,
-        `URAdvisor question${planName ? `: ${planName}` : ""}`,
-        `${message.trim()}\n\nFrom: ${name.trim()}\nReply to: ${email.trim()}${planId ? `\nPlan: ${planId}` : ""}`,
+      const body = JSON.stringify({ name, email, message, planId, planName, lang });
+      if (attempt.current?.body !== body) attempt.current = { body, id: crypto.randomUUID() };
+      const result = await submitContactMessage({
+        data: {
+          name,
+          email,
+          message,
+          planId,
+          planName,
+          lang,
+          website: "",
+          requestId: attempt.current.id,
+        },
+      });
+      setDone(result.ok);
+      setFailure(
+        result.ok
+          ? ""
+          : lang === "ar"
+            ? "لم يُرسل السؤال. خدمة البريد غير متاحة حالياً؛ تواصل عبر عنوان البريد أدناه."
+            : "Question not sent. Email service is unavailable; use the email address above.",
       );
-      setDone(true);
     } catch {
       toast.error(t("contact.failed"));
     } finally {
@@ -45,8 +64,8 @@ export function ContactForm({ planId, planName }: { planId?: string; planName?: 
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
         {lang === "ar"
-          ? "سنفتح مسودة في تطبيق البريد. راجعها وأرسلها بنفسك."
-          : "We’ll open a draft in your email app. Review it and send it yourself."}{" "}
+          ? "أرسل سؤالك إلى فريق مرشد الباقات."
+          : "Send your question to the URAdvisor team."}{" "}
         <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>
           {CONTACT_EMAIL}
         </a>
@@ -55,11 +74,14 @@ export function ContactForm({ planId, planName }: { planId?: string; planName?: 
       {done ? (
         <p className="mt-5 rounded-xl border border-success/40 bg-success/10 p-4 text-sm font-medium text-success">
           {lang === "ar"
-            ? "المسودة جاهزة لتطبيق البريد؛ لم يتم إرسال أي رسالة بعد."
-            : "Draft prepared for your email app. No message has been sent yet."}
+            ? "قبلت خدمة البريد سؤالك للإرسال؛ لم يُؤكد الوصول إلى صندوق الوارد بعد."
+            : "Email provider accepted your question; inbox delivery is not yet confirmed."}
         </p>
       ) : null}
 
+      <p role="status" className="mt-3 text-sm text-destructive">
+        {failure}
+      </p>
       <form onSubmit={submit} className="mt-5 grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="contact-name">{t("contact.name")}</Label>
@@ -75,6 +97,7 @@ export function ContactForm({ planId, planName }: { planId?: string; planName?: 
           <Label htmlFor="contact-email">{t("contact.email")}</Label>
           <Input
             id="contact-email"
+            dir="ltr"
             type="email"
             required
             maxLength={255}
@@ -96,7 +119,7 @@ export function ContactForm({ planId, planName }: { planId?: string; planName?: 
         </div>
         <div className="sm:col-span-2">
           <Button type="submit" disabled={busy}>
-            {lang === "ar" ? "افتح مسودة بريد" : "Open question in email"}
+            {lang === "ar" ? "إرسال السؤال" : "Send question"}
           </Button>
         </div>
       </form>

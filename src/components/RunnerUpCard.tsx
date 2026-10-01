@@ -1,7 +1,7 @@
+import { useLocalized, promoText } from "@/lib/localized";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { OperatorBadge } from "@/components/OperatorBadge";
-import { qar, contractLabel } from "@/lib/format";
 import { buildRunnerUpReasons } from "@/lib/rationale";
 import type { ScoredPlan, UserProfile, Weights } from "@/lib/scoring";
 import { Minus } from "lucide-react";
@@ -19,21 +19,25 @@ export function RunnerUpCard({
   weights: Weights;
   onDetails: () => void;
 }) {
-  const reasons = buildRunnerUpReasons(scored, winner, profile, weights);
+  const { ar, lang, tr, qar, dataLabel, minutesLabel, smsLabel, contractLabel, roamingLabel } =
+    useLocalized();
+  const reasons = buildRunnerUpReasons(scored, winner, profile, weights, lang);
   const p = scored.plan;
 
   return (
     <Card className="gap-4 rounded-xl border border-foreground/10 p-5 shadow-card">
       <div>
         <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-          Best from {p.operator}
+          {ar ? "أفضل بديل من" : "Best from"} {p.operator}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <OperatorBadge operator={p.operator} />
           <h3 className="text-lg font-semibold text-card-foreground">{p.name}</h3>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          {qar(scored.effectiveMonthly)}/mo effective · {contractLabel(p.contractMonths)} · score{" "}
+          {qar(scored.effectiveMonthly)}
+          {ar ? "/شهر فعلياً" : "/mo effective"} · {contractLabel(p.contractMonths)} ·{" "}
+          {ar ? "الدرجة" : "score"}{" "}
           <span className="font-bold tabular-nums text-primary">{scored.score}</span>
         </p>
       </div>
@@ -48,7 +52,7 @@ export function RunnerUpCard({
       </ul>
 
       <Button variant="outline" size="sm" className="self-start" onClick={onDetails}>
-        See full details
+        {tr("See full details")}
       </Button>
     </Card>
   );

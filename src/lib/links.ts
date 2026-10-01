@@ -2,7 +2,7 @@ import type { Operator, Plan } from "@/data/plans";
 
 export const OPERATOR_SITES: Record<Operator, { home: string; label: string }> = {
   Ooredoo: { home: "https://www.ooredoo.qa/", label: "ooredoo.qa" },
-  Vodafone: { home: "https://www.vodafone.qa/", label: "vodafone.qa" },
+  Vodafone: { home: "https://www.vodafone.qa/en/home", label: "vodafone.qa" },
 };
 
 const PLAN_PAGES: { match: (p: Plan) => boolean; url: string }[] = [
@@ -16,19 +16,19 @@ const PLAN_PAGES: { match: (p: Plan) => boolean; url: string }[] = [
   },
   {
     match: (p) => p.id.startsWith("ooredoo-hala"),
-    url: "https://www.ooredoo.qa/web/en/prepaid-plans/hala/",
+    url: "https://www.ooredoo.qa/web/en/prepaid-plans/?locale_name=en",
   },
   {
     match: (p) => p.id.startsWith("vodafone-postpaid"),
-    url: "https://www.vodafone.qa/en/personal/mobile/postpaid-plans",
+    url: "https://www.vodafone.qa/Postpaid-Plus-Plans",
   },
   {
     match: (p) => p.id.startsWith("vodafone-unlimited"),
-    url: "https://www.vodafone.qa/en/personal/mobile/unlimited-plus",
+    url: "https://www.vodafone.qa/Unlimited-Plus-Plans",
   },
   {
     match: (p) => p.id.startsWith("vodafone-combo"),
-    url: "https://www.vodafone.qa/en/personal/prepaid/combo-plus",
+    url: "https://www.vodafone.qa/en/about-us/legal-and-regulatory/terms-and-conditions",
   },
 ];
 

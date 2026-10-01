@@ -16,6 +16,9 @@ export const Route = createFileRoute("/api/public/hooks/daily-price-check")({
         }
 
         if (!allowed) {
+          if (!process.env["LOVABLE_CRON_SECRET"]) {
+            return new Response("Unauthorized", { status: 401 });
+          }
           const denied = await authenticateCronRequest(request);
           if (denied) return denied;
         }

@@ -19,3 +19,11 @@ TanStack server functions in `src/lib/catalog.functions.ts` use generated URLs; 
 - `publishCatalog({ data: { version: 1, entries } })` requires authenticated Supabase middleware and the admin role. It replaces the single shared snapshot with active entries and removes internal notes. An empty active catalog cannot be published.
 
 Apply `drizzle/migrations/0001_published_catalog.sql` after the existing backend schema. Direct anonymous/authenticated access to that table is revoked; server service-role access is used only after the publication authorization check.
+
+## Contact and sharing
+
+Typed TanStack functions in `src/lib/contact.functions.ts` accept a UUID requestId, language en/ar and empty website honeypot. Contact requests include name, email and question; comparisons include plain rowsText. The server fixes the recipient to abouzoora@gmail.com and never accepts arbitrary HTML or recipients. Supabase migration 0002 enforces global request limits; Resend provides idempotent submission. `sent: true` means provider acceptance, not inbox delivery. Missing services return an explicit failure with a mailto fallback in the UI.
+
+## Scheduled prices
+
+`POST /api/public/hooks/daily-price-check` requires `Authorization: Bearer <PRICE_CHECK_SECRET>` (or configured Lovable cron authentication). Unauthorized requests return 401. Authorized calls return run status; callers must inspect `ran` and `emailReason`, not just HTTP 200. Firecrawl extracts only allowed official sources and validates identity, billing, price/discount evidence before publishing. Missing or conflicting evidence fails closed. The job uses a database lock and durable alert outbox. See SERVICES.md for required secrets and migration order.

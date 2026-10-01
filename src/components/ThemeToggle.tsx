@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/use-i18n";
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
@@ -14,6 +15,7 @@ function applyTheme(theme: Theme) {
 }
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
+  const { lang } = useI18n();
   const [theme, setTheme] = useState<Theme | null>(null);
 
   useEffect(() => {
@@ -40,7 +42,14 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     }
   };
 
-  const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  const label =
+    lang === "ar"
+      ? theme === "dark"
+        ? "التبديل إلى الوضع الفاتح"
+        : "التبديل إلى الوضع الداكن"
+      : theme === "dark"
+        ? "Switch to light mode"
+        : "Switch to dark mode";
 
   return (
     <button

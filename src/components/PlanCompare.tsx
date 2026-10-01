@@ -1,3 +1,4 @@
+import { useLocalized, promoText } from "@/lib/localized";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -93,9 +94,8 @@ const ROWS: Row[] = [
   },
   {
     label: "Network score",
-    better: "high",
-    value: (s) => `${s.plan.coverageScore}/100`,
-    num: (s) => s.plan.coverageScore,
+    better: "none",
+    value: () => "Verify with operator",
   },
   { label: "Promo", better: "none", value: (s) => s.plan.promo?.label ?? "—" },
   {
@@ -122,6 +122,8 @@ export function PlanCompare({
   defaultIds: string[];
   onDetails: (s: ScoredPlan) => void;
 }) {
+  const { ar, lang, tr, qar, dataLabel, minutesLabel, smsLabel, contractLabel, roamingLabel } =
+    useLocalized();
   const [ids, setIds] = useState<string[]>(defaultIds.slice(0, 2));
 
   const key = defaultIds.join("|");
@@ -149,10 +151,12 @@ export function PlanCompare({
   return (
     <section aria-labelledby="side-by-side-heading" className="scroll-mt-20" id="side-by-side">
       <h2 id="side-by-side-heading" className="text-lg font-semibold text-foreground">
-        Compare plans side by side
+        {tr("Compare plans side by side")}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Pick up to three plans to see exactly where they differ and which one wins each line.
+        {tr(
+          "Pick up to three plans to see exactly where they differ and which one wins each line.",
+        )}
       </p>
 
       <Card className="mt-4 gap-5 rounded-sm p-4 shadow-card sm:p-6">
@@ -162,7 +166,7 @@ export function PlanCompare({
             {ids.map((id, i) => (
               <div key={i}>
                 <Label htmlFor={`compare-${i}`} className="text-xs text-muted-foreground">
-                  Plan {i + 1}
+                  {ar ? "الباقة" : "Plan"} {i + 1}
                 </Label>
                 <div className="mt-1.5 flex items-center gap-2">
                   <Select value={id} onValueChange={(v) => setAt(i, v)}>
@@ -200,7 +204,7 @@ export function PlanCompare({
                   className="h-11 w-full gap-1.5"
                 >
                   <Plus aria-hidden="true" className="size-4" />
-                  Add a third plan
+                  {tr("Add a third plan")}
                 </Button>
               </div>
             ) : null}
@@ -217,23 +221,25 @@ export function PlanCompare({
               <strong className="font-semibold">
                 {best.plan.operator} {best.plan.name}
               </strong>{" "}
-              is the better fit for your answers — {best.score} out of 100 against {runner.score}{" "}
-              for {runner.plan.name}, at {qar(best.effectiveMonthly)}/mo effective versus{" "}
-              {qar(runner.effectiveMonthly)}/mo.
+              {ar
+                ? `هي الأنسب: ${best.score} من 100 مقابل ${runner.score} لباقة ${runner.plan.name}. التكلفة الفعلية ${qar(best.effectiveMonthly)} مقابل ${qar(runner.effectiveMonthly)} شهرياً.`
+                : `fits best: ${best.score}/100 against ${runner.score} for ${runner.plan.name}, at ${qar(best.effectiveMonthly)}/mo versus ${qar(runner.effectiveMonthly)}/mo.`}
             </span>
           </p>
         ) : null}
 
-        <div className="overflow-hidden rounded-sm border border-border">
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Selected plans compared line by line</caption>
+        <div className="overflow-x-auto rounded-sm border border-border">
+          <table className="w-full min-w-[560px] text-start text-sm">
+            <caption className="sr-only">
+              {ar ? "مقارنة تفصيلية للباقات المختارة" : "Selected plans compared line by line"}
+            </caption>
             <thead className="bg-secondary/60">
               <tr>
                 <th
                   scope="col"
                   className="px-3 py-3 text-xs font-semibold text-secondary-foreground"
                 >
-                  Feature
+                  {tr("Feature")}
                 </th>
                 {picks.map((p) => (
                   <th key={p.plan.id} scope="col" className="px-3 py-3 align-top">
@@ -247,12 +253,12 @@ export function PlanCompare({
               {ROWS.map((row) => {
                 const winners = winnersOf(row, picks);
                 return (
-                  <tr key={row.label} className="border-t border-border">
+                  <tr key={tr(row.label)} className="border-t border-border">
                     <th
                       scope="row"
                       className="px-3 py-2.5 text-xs font-medium text-muted-foreground"
                     >
-                      {row.label}
+                      {tr(row.label)}
                     </th>
                     {picks.map((p) => {
                       const isBest = winners.has(p.plan.id);
@@ -264,10 +270,27 @@ export function PlanCompare({
                             isBest && "bg-success/10 font-semibold",
                           )}
                         >
-                          {row.value(p)}
+                          {ar
+                            ? row.label === "Data"
+                              ? dataLabel(p.effectiveDataGb)
+                              : row.label === "Minutes"
+                                ? minutesLabel(p.plan.voiceMinutes)
+                                : row.label === "SMS"
+                                  ? smsLabel(p.plan.sms)
+                                  : row.label === "Roaming"
+                                    ? roamingLabel(p.plan)
+                                    : row.label === "Commitment"
+                                      ? contractLabel(p.plan.contractMonths)
+                                      : row.label === "Promo"
+                                        ? promoText(p.plan, lang)
+                                        : tr(row.value(p))
+                                            .replaceAll("QAR", "ر.ق")
+                                            .replaceAll("/mo", "/شهر")
+                                            .replaceAll("/GB", "/جيجابايت")
+                            : row.value(p)}
                           {isBest ? (
-                            <span className="ml-1.5 rounded-full bg-success/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-success">
-                              Better
+                            <span className="ms-1.5 rounded-full bg-success/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-success">
+                              {tr("Better")}
                             </span>
                           ) : null}
                         </td>
@@ -278,7 +301,7 @@ export function PlanCompare({
               })}
               <tr className="border-t border-border">
                 <th scope="row" className="px-3 py-3 text-xs font-medium text-muted-foreground">
-                  More
+                  {tr("More")}
                 </th>
                 {picks.map((p) => (
                   <td key={p.plan.id} className="px-3 py-3 align-top">
@@ -288,7 +311,7 @@ export function PlanCompare({
                         onClick={() => onDetails(p)}
                         className="text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        Why this score
+                        {tr("Why this score")}
                       </button>
                       <a
                         href={planUrl(p.plan)}
@@ -296,7 +319,8 @@ export function PlanCompare({
                         rel="noreferrer noopener"
                         className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        On {p.plan.operator === "Ooredoo" ? "ooredoo.qa" : "vodafone.qa"}
+                        {ar ? "موقع المشغّل" : "On"}{" "}
+                        {p.plan.operator === "Ooredoo" ? "ooredoo.qa" : "vodafone.qa"}
                         <ExternalLink aria-hidden="true" className="size-3.5" />
                       </a>
                     </div>

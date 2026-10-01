@@ -6,7 +6,7 @@ export default defineTool({
   name: "coverage_and_roaming",
   title: "Coverage and roaming",
   description:
-    "Show the network quality score for Ooredoo and Vodafone in Qatar, the roaming zones used by this app, and which plans include roaming in a given zone.",
+    "Show official coverage guidance for Ooredoo and Vodafone in Qatar, the roaming zones used by this app, and which plans include roaming in a given zone.",
   inputSchema: {
     zone: z
       .enum(["qatar", "gcc", "europe", "asia", "americas", "africa"])
@@ -15,14 +15,16 @@ export default defineTool({
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: ({ zone }) => {
-    const matched = zone ? plans.filter((p) => p.roaming.zones.includes(zone)) : plans;
+    const matched = zone
+      ? plans.filter((p) => zone === "qatar" || p.roaming.zoneIds.includes(zone))
+      : plans;
 
     const operators = (Object.keys(OPERATOR_PROFILES) as Array<keyof typeof OPERATOR_PROFILES>).map(
       (key) => {
         const profile = OPERATOR_PROFILES[key];
         return {
           operator: profile.operator,
-          coverageScore: profile.coverageScore,
+          coverageScore: null,
           coverageBasis: profile.coverageBasis,
           highlights: [...profile.highlights],
           zoneIds: [...profile.zoneIds],
@@ -34,7 +36,7 @@ export default defineTool({
       id: p.id,
       operator: p.operator,
       name: p.name,
-      coverageScore: p.coverageScore,
+      coverageScore: null,
       roamingZones: [...p.roaming.zones],
       roamingDataGb: p.roaming.includedDataGb,
       roamingMinutes: p.roaming.includedMinutes,
@@ -42,12 +44,12 @@ export default defineTool({
     }));
 
     const text = [
-      ...operators.map((o) => `${o.operator}: network score ${o.coverageScore}/100`),
+      ...operators.map((o) => `${o.operator}: check official coverage at /coverage`),
       "",
       zone ? `Plans with roaming in ${zone}:` : "Plans and their roaming zones:",
       ...planRows.map(
         (p) =>
-          `${p.operator} ${p.name} — coverage ${p.coverageScore}/100, zones: ${p.roamingZones.join(", ") || "none"}`,
+          `${p.operator} ${p.name} — official coverage sources at /coverage, zones: ${p.roamingZones.join(", ") || "none"}`,
       ),
     ].join("\n");
 
