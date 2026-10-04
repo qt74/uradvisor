@@ -56,4 +56,8 @@ See [VERIFICATION.md](VERIFICATION.md), [API.md](API.md) and [RELEASE_NOTES.md](
 
 ## Deployment and rollback
 
+GitHub Actions and Vercel CI/CD setup is documented in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+It runs the checks before preview or production deployment and requires account
+configuration before activation. `npm run build:vercel` builds the Vercel target.
+
 The existing public deployment is managed by Sites; `.openai/hosting.json` identifies its project. A different owner should register their own hosting project instead of using that identity. Supply server secrets through the host's secret settings. Keep the previous deployment and a database backup; roll back code to the previous saved version rather than reversing database migrations automatically.

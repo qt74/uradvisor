@@ -1,8 +1,14 @@
-name: Website checks
-on: [push, pull_request]
+name: Website CI and deployment
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: website-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,3 +33,68 @@ jobs:
             sleep 1
           done
           npm run smoke
+      - name: Validate Vercel build
+        run: npm run build:vercel
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: build-only-placeholder
+      - name: Save failure log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-log
+          path: server.log
+          retention-days: 7
+  deploy:
+    needs: check
+    if: >-
+      vars.VERCEL_DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: vercel-${{ github.ref_name }}
+      cancel-in-progress: false
+    environment:
+      name: ${{ github.ref_name == (vars.PRODUCTION_BRANCH || 'master') && 'production' || 'preview' }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      DEPLOY_TARGET: ${{ github.ref_name == (vars.PRODUCTION_BRANCH || 'master') && 'production' || 'preview' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check deployment configuration
+        shell: bash
+        run: |
+          for name in VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub secret: $name"
+              exit 1
+            fi
+          done
+      - name: Install pinned Vercel CLI
+        run: npm install --global vercel@62.2.0
+      - name: Load hosting settings
+        run: vercel pull --yes --environment="$DEPLOY_TARGET" --token="$VERCEL_TOKEN"
+      - name: Build with hosting environment
+        shell: bash
+        run: |
+          flags=()
+          if [ "$DEPLOY_TARGET" = production ]; then flags+=(--prod); fi
+          vercel build "${flags[@]}" --token="$VERCEL_TOKEN"
+      - name: Deploy checked commit
+        id: deploy
+        shell: bash
+        run: |
+          flags=()
+          if [ "$DEPLOY_TARGET" = production ]; then flags+=(--prod); fi
+          url=$(vercel deploy --prebuilt --yes "${flags[@]}" --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          printf '### URAdvisor deployment\n\n- Target: %s\n- Commit: `%s`\n- URL: %s\n' "$DEPLOY_TARGET" "$GITHUB_SHA" "$url" >> "$GITHUB_STEP_SUMMARY"
