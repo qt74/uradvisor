@@ -17,6 +17,9 @@ jobs:
           SITE_URL: ${{ vars.URADVISOR_SITE_URL }}
           PRICE_CHECK_SECRET: ${{ secrets.PRICE_CHECK_SECRET }}
         run: |
-          test -n "$SITE_URL" && test -n "$PRICE_CHECK_SECRET"
+          if [ -z "$SITE_URL" ] || [ -z "$PRICE_CHECK_SECRET" ]; then
+            echo "::notice::Skipped: set the URADVISOR_SITE_URL variable and the PRICE_CHECK_SECRET secret to turn on the daily price check."
+            exit 0
+          fi
           curl --fail-with-body --max-time 600 --retry 0 -X POST "$SITE_URL/api/public/hooks/daily-price-check" -H "Authorization: Bearer $PRICE_CHECK_SECRET" > result.json
           python -c 'import json; r=json.load(open("result.json")); print(r); assert r["ran"], r["message"]; assert not r.get("emailReason"), r.get("emailReason")'
