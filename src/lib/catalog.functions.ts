@@ -9,7 +9,7 @@ export const getPublishedCatalog = createServerFn({ method: "GET" }).handler(asy
 
 export const publishCatalog = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((value: unknown) => catalogSchema.parse(value))
+  .validator((value: unknown) => catalogSchema.parse(value))
   .handler(async ({ data, context }) => {
     const { data: isAdmin, error } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
